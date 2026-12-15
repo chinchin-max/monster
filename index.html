@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Monster Quest - เกมจับสัตว์เลี้ยงมินิมอล</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="startScreen" class="hidden" aria-hidden="true" style="display:none;" inert>
+    <h1>Monster Quest</h1>
+    <p>กำลังเข้าสู่เกม...</p>
+    <button type="button" id="startBtn">เริ่มเกม</button>
+  </div>
+
+  <div id="gameBody" tabindex="0" role="application" aria-roledescription="เกม" aria-label="Monster Quest โหมดโฟกัส ใช้ลูกศรหรือ WASD เพื่อเดิน" autofocus>
+    <div class="status" aria-live="off">
+      <span>Lv.<span id="player-level">1</span> | บอล: <span id="ball-count">0</span> | อาหาร: <span id="food-count">0</span> | หิน: <span id="evo-count">0</span></span>
+      <span class="money">เหรียญ: <span id="money">1,000</span> G</span>
+    </div>
+    <div id="display" role="presentation" aria-hidden="true">กำลังเริ่มเกม...</div>
+    <div class="help" id="helpText">
+      ลูกศร/WASD เดิน · Enter ยืนยัน · Esc ปิด · C ร้าน · I คลัง · J สมุดมอน · H สถานะ · M ช่วยเหลือ · O เสียง · มือถือมีแท็บสมุดมอน
+    </div>
+  </div>
+
+  <div id="volumePanel" style="display:none;" role="dialog" aria-label="ตั้งค่าเสียง">
+    <div class="vol-head">
+      <div class="vol-title">ตั้งค่าเสียง</div>
+      <button type="button" id="volCloseBtn" class="sheet-back-btn" aria-label="ปิดตั้งค่าเสียง">ปิด</button>
+    </div>
+    <div class="vol-rows">
+      <div class="vol-row">
+        <div class="vol-name" id="volBgmLabel">เพลงพื้นหลัง</div>
+        <div class="vol-btns">
+          <button type="button" class="vol-btn" data-vol="bgm" data-dir="-1" aria-label="ลดเสียงเพลง">−</button>
+          <button type="button" class="vol-btn vol-val" id="volBgmVal" data-vol="bgm" data-dir="1" aria-label="ระดับเสียงเพลง แตะเพื่อเพิ่ม">40%</button>
+          <button type="button" class="vol-btn" data-vol="bgm" data-dir="1" aria-label="เพิ่มเสียงเพลง">+</button>
+        </div>
+      </div>
+      <div class="vol-row">
+        <div class="vol-name" id="volSfxLabel">เสียงเอฟเฟกต์</div>
+        <div class="vol-btns">
+          <button type="button" class="vol-btn" data-vol="sfx" data-dir="-1" aria-label="ลดเสียงเอฟเฟกต์">−</button>
+          <button type="button" class="vol-btn vol-val" id="volSfxVal" data-vol="sfx" data-dir="1" aria-label="ระดับเสียงเอฟเฟกต์ แตะเพื่อเพิ่ม">55%</button>
+          <button type="button" class="vol-btn" data-vol="sfx" data-dir="1" aria-label="เพิ่มเสียงเอฟเฟกต์">+</button>
+        </div>
+      </div>
+      <div class="vol-row">
+        <div class="vol-name" id="volAmbLabel">เสียงบรรยากาศ</div>
+        <div class="vol-btns">
+          <button type="button" class="vol-btn" data-vol="ambient" data-dir="-1" aria-label="ลดเสียงบรรยากาศ">−</button>
+          <button type="button" class="vol-btn vol-val" id="volAmbVal" data-vol="ambient" data-dir="1" aria-label="ระดับเสียงบรรยากาศ แตะเพื่อเพิ่ม">35%</button>
+          <button type="button" class="vol-btn" data-vol="ambient" data-dir="1" aria-label="เพิ่มเสียงบรรยากาศ">+</button>
+        </div>
+      </div>
+      <button type="button" class="vol-test-btn" id="volTestBtn" aria-label="ทดลองเสียงเอฟเฟกต์">ทดลองเสียง</button>
+    </div>
+  </div>
+
+  <div id="a11yListPanel" style="display:none;" role="region" aria-label="เมนูหน้ารายการ">
+    <div class="sheet-header">
+      <div id="a11yListTitle" class="a11y-list-title"></div>
+      <button type="button" id="sheetBackBtn" class="sheet-back-btn" aria-label="กลับ">กลับ</button>
+    </div>
+    <div id="a11yList" role="listbox" aria-label="เลือกรายการ" aria-activedescendant=""></div>
+    <div class="a11y-list-hint">แตะรายการเพื่อเลือก · ปัดซ้ายขวาได้เมื่อใช้ TalkBack</div>
+  </div>
+
+  <div id="mobileControls" style="display:none;" role="navigation" aria-label="เมนูมือถือ">
+    <div class="mc-inner">
+      <div id="explorePad" class="explore-pad" role="group" aria-label="ปุ่มเดิน">
+        <div class="dpad-grid">
+          <button type="button" class="mc-btn mc-dir dir-up" data-dir="up" aria-label="เดินขึ้น">▲</button>
+          <button type="button" class="mc-btn mc-dir dir-left" data-dir="left" aria-label="เดินซ้าย">◀</button>
+          <div class="mc-btn dir-center" aria-hidden="true">เดิน</div>
+          <button type="button" class="mc-btn mc-dir dir-right" data-dir="right" aria-label="เดินขวา">▶</button>
+          <button type="button" class="mc-btn mc-dir dir-down" data-dir="down" aria-label="เดินลง">▼</button>
+        </div>
+        <div class="explore-actions">
+          <button type="button" class="mc-btn primary" data-action="enter" aria-label="ยืนยัน หรือเปิดร้าน">ยืนยัน</button>
+          <button type="button" class="mc-btn" data-action="b" aria-label="เช็คพิกัด">พิกัด</button>
+        </div>
+      </div>
+
+      <nav class="bottom-tabs" role="tablist" aria-label="เมนูหลัก">
+        <button type="button" class="tab-btn active" data-tab="map" data-action="tab-map" aria-label="หน้าแผนที่" role="tab" aria-selected="true">
+          <span class="tab-icon" aria-hidden="true">🗺</span>
+          <span class="tab-label">แผนที่</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="bag" data-action="tab-bag" aria-label="หน้าคลัง" role="tab" aria-selected="false">
+          <span class="tab-icon" aria-hidden="true">🎒</span>
+          <span class="tab-label">คลัง</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="dex" data-action="tab-dex" aria-label="สมุดมอน" role="tab" aria-selected="false">
+          <span class="tab-icon" aria-hidden="true">📘</span>
+          <span class="tab-label">สมุดมอน</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="search" data-action="tab-search" aria-label="ติดตามร้าน" role="tab" aria-selected="false">
+          <span class="tab-icon" aria-hidden="true">🏪</span>
+          <span class="tab-label">ร้าน</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="more" data-action="tab-more" aria-label="ตั้งค่าเสียงและเมนู" role="tab" aria-selected="false">
+          <span class="tab-icon" aria-hidden="true">☰</span>
+          <span class="tab-label">ตั้งค่า</span>
+        </button>
+      </nav>
+      <div class="mc-hint" id="mobileHint">เลือกเมนูด้านล่างเพื่อสลับหน้า</div>
+    </div>
+  </div>
+
+  <div id="srAnnouncer" class="sr-only" aria-live="assertive" aria-atomic="true" role="status"></div>
+
+  <script src="01_map_audio.js"></script>
+  <script src="02_data_save.js"></script>
+  <script src="03_explore.js"></script>
+  <script src="04_shop.js"></script>
+  <script src="05_catch.js"></script>
+  <script src="06_battle.js"></script>
+  <script src="07_arena.js"></script>
+  <script src="08_inventory.js"></script>
+  <script src="10_keyboard.js"></script>
+  <script src="13_sound_ui.js"></script>
+  <script src="11_mobile.js"></script>
+  <script src="12_main.js"></script>
+</body>
+</html>
