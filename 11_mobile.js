@@ -570,9 +570,19 @@ function setupActionButtons() {
           if (typeof showPokedex === 'function') showPokedex();
           setActiveTab('dex');
         }
+      } else if (action === 'status') {
+        if (mode === 'explore') {
+          if (typeof showPlayerStatus === 'function') showPlayerStatus(true); // short: ไม่เน้นพิกัด
+          else if (typeof showPlayerStatus === 'function') showPlayerStatus();
+        } else if (typeof rereadCurrentMenuItem === 'function') {
+          rereadCurrentMenuItem();
+        }
       } else if (action === 'b') {
-        if (mode === 'explore') checkCurrentPosition();
-        else if (typeof rereadCurrentMenuItem === 'function') rereadCurrentMenuItem();
+        if (mode === 'explore') {
+          if (typeof checkCurrentPosition === 'function') checkCurrentPosition();
+        } else if (typeof rereadCurrentMenuItem === 'function') {
+          rereadCurrentMenuItem();
+        }
       } else if (action === 'tab-map') {
         if (mode !== 'explore') {
           if (typeof closeVolumePanel === 'function') closeVolumePanel();

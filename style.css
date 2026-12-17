@@ -420,3 +420,13 @@ body.mode-menu .explore-pad {
   cursor: pointer; touch-action: manipulation;
 }
 
+
+.explore-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.explore-actions-row .mc-btn {
+  min-height: 48px;
+  font-size: 0.85rem;
+}

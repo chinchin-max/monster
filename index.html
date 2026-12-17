@@ -24,7 +24,7 @@
     </div>
     <div id="display" role="presentation" aria-hidden="true">กำลังเริ่มเกม...</div>
     <div class="help" id="helpText">
-      ลูกศร/WASD เดิน · Enter ยืนยัน · Esc ปิด · C ร้าน · I คลัง · J สมุดมอน · H สถานะ · M ช่วยเหลือ · O เสียง · มือถือมีแท็บสมุดมอน
+      ลูกศร/WASD เดิน · Enter ยืนยัน · Esc ปิด · C ร้าน · I คลัง · J สมุดมอน · H สถานะ · M ช่วยเหลือ · O เสียง · มือถือกดปุ่มสถานะ
     </div>
   </div>
 
@@ -83,7 +83,10 @@
         </div>
         <div class="explore-actions">
           <button type="button" class="mc-btn primary" data-action="enter" aria-label="ยืนยัน หรือเปิดร้าน">ยืนยัน</button>
-          <button type="button" class="mc-btn" data-action="b" aria-label="เช็คพิกัด">พิกัด</button>
+          <div class="explore-actions-row">
+            <button type="button" class="mc-btn" data-action="status" aria-label="ฟังสถานะ เลเวล เงิน มอน">สถานะ</button>
+            <button type="button" class="mc-btn" data-action="b" aria-label="เช็คพิกัดและโซน">พิกัด</button>
+          </div>
         </div>
       </div>
 
