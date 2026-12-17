@@ -43,7 +43,7 @@ function updateMobileControlsForMode() {
     mode === 'battle' || mode === 'inventory' || mode === 'inventory_action' ||
     mode === 'inventory_feed_select' || mode === 'inventory_evo_select' ||
     mode === 'settings' || mode === 'encounter_wait' || mode === 'battle_result' ||
-    mode === 'info_center' || mode === 'pokedex' || mode === 'battle_switch'
+    mode === 'info_center' || mode === 'pokedex' || mode === 'battle_switch' || mode === 'trade' || mode === 'trade_pet_select' || mode === 'trade' || mode === 'trade_pet_select'
   );
 
   var gb = document.getElementById('gameBody');
@@ -211,7 +211,7 @@ function applyDirection(dr, dc) {
     move(dr, dc);
   } else if (mode === 'encounter_wait') {
     // รอเจอมอน — ไม่เดิน
-  } else if (mode === 'shop' || mode === 'catch_select' || mode === 'arena_select' || mode === 'battle' || mode === 'inventory' || mode === 'inventory_action' || mode === 'inventory_feed_select' || mode === 'inventory_evo_select' || mode === 'settings' || mode === 'info_center' || mode === 'pokedex' || mode === 'battle_switch' || mode === 'inventory_nick') {
+  } else if (mode === 'shop' || mode === 'catch_select' || mode === 'arena_select' || mode === 'battle' || mode === 'inventory' || mode === 'inventory_action' || mode === 'inventory_feed_select' || mode === 'inventory_evo_select' || mode === 'settings' || mode === 'info_center' || mode === 'pokedex' || mode === 'battle_switch' || mode === 'trade' || mode === 'trade_pet_select' || mode === 'inventory_nick') {
     if (dr === -1 || dc === -1) menuMove(-1);
     else if (dr === 1 || dc === 1) menuMove(1);
   }
@@ -270,7 +270,7 @@ function isMenuMode() {
     mode === 'inventory_feed_select' || mode === 'inventory_evo_select' ||
     mode === 'inventory_nick' ||
     mode === 'settings' || mode === 'encounter_wait' || mode === 'battle_result' ||
-    mode === 'info_center' || mode === 'pokedex' || mode === 'battle_switch';
+    mode === 'info_center' || mode === 'pokedex' || mode === 'battle_switch' || mode === 'trade' || mode === 'trade_pet_select' || mode === 'trade' || mode === 'trade_pet_select';
 }
 
 function enterListNavigation(title) {

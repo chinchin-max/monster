@@ -1,7 +1,7 @@
 // ============================================================
 // 1. แผนที่ + เสียง
 // ============================================================
-const size = 100;
+const size = 120; // ขยายแผนที่ 120x120
 let r = 49;
 let c = 49;
 let lastMoveTime = 0;
@@ -71,15 +71,23 @@ const sounds = {
   confirm:    createSafeAudio('sfx_confirm.wav')
 };
 
-Object.values(sounds).forEach(item => {
-  if (Array.isArray(item)) item.forEach(s => s.volume = 0.45);
-  else if (item === sounds.ocean || item === sounds.forest) { /* set below */ }
-  else item.volume = 0.55;
+Object.keys(sounds).forEach(function(k) {
+  var item = sounds[k];
+  if (k === 'ocean' || k === 'forest') return; // ambient ตั้งด้านล่าง + preload none แล้ว
+  if (Array.isArray(item)) {
+    item.forEach(function(s) {
+      try { s.volume = 0.45; } catch (e) {}
+    });
+  } else if (item) {
+    try { item.volume = 0.55; } catch (e) {}
+  }
 });
-sounds.ocean.loop = true;  sounds.ocean.volume = 0.35;
-sounds.forest.loop = true; sounds.forest.volume = 0.42;
+try {
+  sounds.ocean.loop = true;  sounds.ocean.volume = 0.35;
+  sounds.forest.loop = true; sounds.forest.volume = 0.42;
+} catch (e) {}
 ['encounter','win','evolve','catch_ok'].forEach(function(k) {
-  if (sounds[k]) sounds[k].volume = 0.65;
+  if (sounds[k]) try { sounds[k].volume = 0.65; } catch (e) {}
 });
 
 // ===== ระดับเสียง (บันทึก localStorage) — ใช้ได้ทั้งแบบขั้น (steps) และแบบค่าตรง (0.0 - 1.0) =====
@@ -312,14 +320,27 @@ function updateAmbientSound(zone) {
 function getZoneName(row, col) {
   if (row >= 40 && row <= 60 && col >= 40 && col <= 60)
     return "เมืองหลวง (เขตปลอดภัยและชุมชน)";
+  // โซนใหม่ขอบแผนที่ 120x120
+  if (row <= 12 && col >= 85)
+    return "ถ้ำน้ำแข็ง (ดินแดนเย็นยะเยือก)";
+  if (row >= 100 && col >= 85)
+    return "ทะเลทรายทอง (ผืนทรายและซากโบราณ)";
+  if (row >= 100 && col <= 20)
+    return "ซากอารยธรรม (โบราณสถานลึกลับ)";
+  if (row <= 15 && col <= 20)
+    return "ยอดเขาหิมะ (ยอดสูงสุดทางเหนือ)";
   if (row < 40 && col >= 30 && col <= 70)
     return "ภูเขาหิน (ดินแดนหินและลาวา)";
-  if (row >= 60 && col >= 30 && col <= 70)
+  if (row >= 60 && row < 100 && col >= 30 && col <= 70)
     return "ป่าลึก (ดินแดนลึกลับและสัตว์ป่า)";
   if (col < 30)
     return "มหาสมุทร (คลื่นลมแรงและเกาะแก่ง)";
-  if (col > 70)
+  if (col > 70 && col < 100)
     return "ป่าชายแดน (แนวเขตธรรมชาติอันไกลโพ้น)";
+  if (col >= 100)
+    return "ป่าชายแดน (แนวเขตธรรมชาติอันไกลโพ้น)";
+  if (row >= 100)
+    return "ทุ่งหญ้า (พื้นที่รกร้างและทางผ่าน)";
   return "ทุ่งหญ้า (พื้นที่รกร้างและทางผ่าน)";
 }
 
@@ -347,7 +368,8 @@ const CITY_SHOPS = {
   "50,48": { id: "food_shop",   name: "ร้านอาหารสัตว์",   desc: "ขายอาหารธาตุต่างๆ" },
   "52,50": { id: "evo_shop",    name: "ร้านหินวิวัฒนาการ", desc: "ขายหินวิวัฒนาการ" },
   "50,52": { id: "info_center", name: "ศูนย์ข้อมูล",      desc: "ดูคำแนะนำและสถานะรวม" },
-  "50,50": { id: "arena",       name: "ลานประลอง", desc: "ต่อสู้กับนักรบอื่นเพื่อรับรางวัล" }
+  "50,50": { id: "arena",       name: "ลานประลอง", desc: "ต่อสู้กับนักรบอื่นเพื่อรับรางวัล" },
+  "48,48": { id: "trade_center", name: "ศูนย์แลกเปลี่ยน", desc: "เทรดมอน ขายราคาพิเศษ หรือแลกมอนสุ่ม" }
 };
 
 function getShopAt(row, col) {
@@ -392,6 +414,19 @@ function speakMenuItem(index, total, itemText, prefix) {
   if (!short) parts.push('รายการ ' + pos + ' จาก ' + n);
   if (body) parts.push(body);
   speakOnly(parts.join('. '));
+}
+
+
+/** ประกาศสถานะสั้นสำหรับ accessibility (ไม่รบกวนจอหลักมาก) */
+function announceStatus(line) {
+  if (typeof speakOnly === 'function') speakOnly(line);
+}
+
+/** บอกจำนวนรายการเมนูแบบสั้น */
+function speakListSummary(title, count) {
+  if (typeof speakOnly === 'function') {
+    speakOnly((title || 'เมนู') + '. มี ' + count + ' รายการ');
+  }
 }
 
 function speakOnly(line) {

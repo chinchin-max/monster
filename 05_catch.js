@@ -13,15 +13,15 @@ function startSearch(fromRandom) {
     return;
   }
 
-  const level   = Math.floor(Math.random() * (catchZone.levelMax - catchZone.levelMin + 1)) + catchZone.levelMin;
+  let level   = Math.floor(Math.random() * (catchZone.levelMax - catchZone.levelMin + 1)) + catchZone.levelMin;
   const name    = catchZone.names[Math.floor(Math.random() * catchZone.names.length)];
   const element = catchZone.elements[Math.floor(Math.random() * catchZone.elements.length)];
   // ปรับให้สู้ประมาณ 2 รอบ: HP สูงขึ้น / ATK ปานกลาง
-  const atk     = level * 6 + Math.floor(Math.random() * 8) + 14;
-  const hp      = level * 14 + Math.floor(Math.random() * 16) + 40;
+  let atk     = level * 6 + Math.floor(Math.random() * 8) + 14;
+  let hp      = level * 14 + Math.floor(Math.random() * 16) + 40;
 
   // มอนหายาก (~8%): สเตตัสสูงขึ้น + จับยากขึ้นเล็กน้อย + ขายแพงขึ้น
-  var rareChance = 0.08;
+  var rareChance = (typeof BALANCE !== "undefined" && BALANCE.rareBaseChance != null) ? BALANCE.rareBaseChance : 0.07;
   if (typeof hasUnlock === 'function') {
     if (hasUnlock('rare_bonus')) rareChance += 0.05;
     if (hasUnlock('legend_hunter')) rareChance += 0.04;
@@ -48,7 +48,7 @@ function startSearch(fromRandom) {
 
   battleState = { myPet: null, enemy: enemy, isWild: true, canCatch: true };
 
-  // โหมดรอ 3 วินาที ก่อนเปิดหน้าเลือกมอน (กันกดพลาด)
+  // โหมดรอสั้น ๆ ก่อนเปิดหน้าเลือกมอน (กันกดพลาด) — กด Enter เพื่อข้ามได้ทันที
   mode = 'encounter_wait';
   menuOptions = [];
   menuCursor = 0;
@@ -60,10 +60,10 @@ function startSearch(fromRandom) {
     (fromRandom ? '!! สัตว์ป่าโผล่มา !!' : 'พบสัตว์ป่า') +
     '\n' + name + ' Lv.' + level + ' (' + element + ')' + rareTag + '!' +
     '\nATK ' + atk + ' | HP ' + hp +
-    '\n\nรอสักครู่ กำลังเตรียมเลือกมอน...';
+    '\n\nรอสักครู่ หรือกด Enter เพื่อเลือกมอนทันที · Esc หนี';
   announce(intro, false);
   if (typeof speakOnly === 'function') {
-    speakOnly((isRare ? 'พบมอนหายาก! ' : '') + 'พบศัตรู ' + name + ' เลเวล ' + level + ' ธาตุ' + element + '. รอ 3 วินาที แล้วเลือกมอน');
+    speakOnly((isRare ? 'พบมอนหายาก! ' : '') + 'พบศัตรู ' + name + ' เลเวล ' + level + ' ธาตุ' + element + '. กด Enter เพื่อเลือกมอนทันที หรือรอสักครู่');
   }
 
   if (window._encounterWaitTimer) {
@@ -71,9 +71,10 @@ function startSearch(fromRandom) {
     window._encounterWaitTimer = null;
   }
 
-  window._encounterWaitTimer = setTimeout(function() {
+  // เปิดหน้าเลือกมอน — ใช้ทั้งตอนหมดเวลาและตอนผู้เล่นกดข้าม
+  window._openEncounterSelect = function() {
     window._encounterWaitTimer = null;
-    // ถ้าผู้เล่นหนีไปแล้วระหว่างรอ ไม่ต้องเปิดเมนู
+    window._openEncounterSelect = null;
     if (mode !== 'encounter_wait' || !battleState || !battleState.enemy) return;
 
     if (petInventory.length === 0) {
@@ -82,10 +83,11 @@ function startSearch(fromRandom) {
       return;
     }
 
+    var en = battleState.enemy;
     mode = 'catch_select';
     menuTitle =
       (fromRandom ? '!! สัตว์ป่าโผล่มา !!' : 'พบสัตว์ป่า') +
-      '\n' + name + ' Lv.' + level + ' (' + element + ')!\nATK ' + atk + ' | HP ' + hp;
+      '\n' + en.name + ' Lv.' + en.level + ' (' + en.element + ')!\nATK ' + en.atk + ' | HP ' + en.hp;
     menuOptions = petInventory.map(function(p, i) {
       var disp = p.nick ? (p.nick + '/' + p.name) : p.name;
       return {
@@ -94,10 +96,8 @@ function startSearch(fromRandom) {
         speak: (p.nick || p.name) + '. เลเวล ' + p.level + '. ธาตุ' + p.element + '. โจมตี ' + p.atk + '. เลือด ' + p.hp
       };
     });
-    // จำมอนตัวล่าสุดที่ใช้ต่อสู้
     var last = (playerData && typeof playerData.lastBattlePetIndex === 'number') ? playerData.lastBattlePetIndex : 0;
     if (last < 0 || last >= menuOptions.length) last = 0;
-    // ข้ามตัวหมดแรงถ้าเป็นไปได้
     if (petInventory[last] && petInventory[last].hp <= 0) {
       for (var li = 0; li < petInventory.length; li++) {
         if (petInventory[li].hp > 0) { last = li; break; }
@@ -113,7 +113,11 @@ function startSearch(fromRandom) {
     if (typeof speakOnly === 'function') {
       speakOnly('เลือกมอนของเรา. ' + (menuOptions[menuCursor] ? menuOptions[menuCursor].speak : (menuOptions[0] ? menuOptions[0].speak : '')));
     }
-  }, 3000);
+  };
+
+  window._encounterWaitTimer = setTimeout(function() {
+    if (typeof window._openEncounterSelect === 'function') window._openEncounterSelect();
+  }, 2500);
 }
 
 function renderPetSelectMenu(title) {

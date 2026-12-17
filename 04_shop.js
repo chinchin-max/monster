@@ -132,6 +132,10 @@ function menuMove(delta) {
     if (typeof renderNickMenu === 'function') renderNickMenu();
   } else if (mode === 'settings') {
     renderSoundSettings();
+  } else if (mode === 'trade' && typeof renderTradeMenu === 'function') {
+    renderTradeMenu(false);
+  } else if (mode === 'trade_pet_select' && typeof renderTradePetSelect === 'function') {
+    renderTradePetSelect(false);
   }
   if (typeof updateMobileControlsForMode === 'function') updateMobileControlsForMode();
   if (typeof syncA11yList === 'function') {

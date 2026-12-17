@@ -316,12 +316,13 @@ function doSkill(skill) {
 
     if (skill === 'heavy') {
       dmg = Math.floor(dmg * 1.4);
-      miss = 0.2;
+      miss = (typeof BALANCE !== 'undefined' && BALANCE.heavyMissChance != null) ? BALANCE.heavyMissChance : 0.18;
     }
     if (skill === 'element') {
       dmg = Math.floor(dmg * 1.15);
       if (ELEMENT_WEAKNESS[enemy.element] === myPet.element) {
-        dmg = Math.floor(dmg * 1.35);
+        var adv = (typeof BALANCE !== 'undefined' && BALANCE.elementAdvMult) || 1.40;
+        dmg = Math.floor(dmg * adv);
         log += "สกิลธาตุได้เปรียบ! ";
       }
     }
@@ -334,7 +335,7 @@ function doSkill(skill) {
       playSfx('hit');
       enemy.hp = Math.max(0, enemy.hp - dmg);
       log += "สร้างความเสียหาย " + dmg + " แต้ม! HP ศัตรูเหลือ " + enemy.hp + "\n";
-      if (skill === 'element' && enemy.hp > 0 && Math.random() < 0.28) {
+      if (skill === 'element' && enemy.hp > 0 && Math.random() < ((typeof BALANCE !== 'undefined' && BALANCE.poisonChance) || 0.30)) {
         battleState.enemyPoisonTurns = 3;
         log += "ติดพิษ! ศัตรูจะเสีย HP ทุกเทิร์น (3 เทิร์น)\n";
       }
@@ -485,6 +486,26 @@ function doSkill(skill) {
   }
 
   if (skill === 'flee') {
+    // ถ้ายังไม่ปลดล็อก safe_flee มีโอกาสหนีไม่สำเร็จ ~28%
+    var alwaysFlee = (typeof hasUnlock === 'function' && hasUnlock('safe_flee'));
+    var failChance = (typeof BALANCE !== 'undefined' && BALANCE.fleeFailChance != null) ? BALANCE.fleeFailChance : 0.28;
+    if (!alwaysFlee && Math.random() < failChance) {
+      playSfx('miss');
+      var failLog = 'หนีไม่สำเร็จ! ศัตรูขวางทางไว้\n';
+      if (battleState.myPet) {
+        var counterRes = enemyCounterAttack();
+        failLog += counterRes.text;
+        if (battleState.myPet.hp <= 0) {
+          playSfx('lose');
+          finishBattleWithMessage(failLog + '\nสัตว์เลี้ยงหมดแรง! คุณแพ้', 'หนีไม่สำเร็จ มอนหมดแรง');
+          return;
+        }
+      }
+      buildBattleOptions();
+      menuCursor = 0;
+      renderBattleMenu(failLog.trim(), 'หนีไม่สำเร็จ ' + (counterRes ? counterRes.speakHint : ''));
+      return;
+    }
     playSfx('flee');
     finishBattleWithMessage("คุณหนีออกมาอย่างปลอดภัย", "หนีออกมาอย่างปลอดภัย");
   }
@@ -540,8 +561,10 @@ function throwBallInBattle(type) {
   playSfx('throw_ball');
 
   const enemy = battleState.enemy;
-  const base = Math.max(12, Math.round(88 - ((enemy.level - 1) / 49) * 70));
-  let bonus = type === 'greatball' ? 20 : type === 'ultraball' ? 42 : 0;
+  var bMin = (typeof BALANCE !== 'undefined' && BALANCE.catchBaseMin) || 14;
+  var bMax = (typeof BALANCE !== 'undefined' && BALANCE.catchBaseMax) || 90;
+  const base = Math.max(bMin, Math.round(bMax - ((enemy.level - 1) / 49) * (bMax - bMin - 4)));
+  let bonus = type === 'greatball' ? 22 : type === 'ultraball' ? 44 : 0;
   // โบนัสจับตามโซน (ทุ่งหญ้าง่าย / ภูเขาหินยาก)
   var zoneBonus = 0;
   var zn = enemy.zoneName || '';
@@ -554,8 +577,9 @@ function throwBallInBattle(type) {
     if (hasUnlock('master')) zoneBonus += 7;
     if (hasUnlock('grandmaster')) zoneBonus += 3;
   }
-  const hpRatio = Math.max(0.2, enemy.hp / enemy.maxHp);
-  const rate = Math.min(93, Math.max(8, Math.floor((base + bonus + zoneBonus) * (1.35 - hpRatio * 0.6))));
+  const hpRatio = Math.max(0.15, enemy.hp / enemy.maxHp);
+  var hpFactor = (typeof BALANCE !== 'undefined' && BALANCE.catchHpFactor) || 0.55;
+  const rate = Math.min(94, Math.max(8, Math.floor((base + bonus + zoneBonus) * (1.30 - hpRatio * hpFactor))));
   const roll = Math.random() * 100;
 
   if (roll < rate) {

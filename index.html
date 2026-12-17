@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Monster Quest - เกมจับสัตว์เลี้ยงมินิมอล</title>
+  <meta name="theme-color" content="#0b0f19">
+  <meta name="description" content="Monster Quest เกมจับมอนรองรับจออ่านหน้าจอ เล่นออฟไลน์ได้">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -111,6 +115,7 @@
 
   <div id="srAnnouncer" class="sr-only" aria-live="assertive" aria-atomic="true" role="status"></div>
 
+  <script src="00_monsters.js"></script>
   <script src="01_map_audio.js"></script>
   <script src="02_data_save.js"></script>
   <script src="03_explore.js"></script>
@@ -119,9 +124,17 @@
   <script src="06_battle.js"></script>
   <script src="07_arena.js"></script>
   <script src="08_inventory.js"></script>
+  <script src="09_features.js"></script>
   <script src="10_keyboard.js"></script>
   <script src="13_sound_ui.js"></script>
   <script src="11_mobile.js"></script>
   <script src="12_main.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('sw.js').catch(function() {});
+      });
+    }
+  </script>
 </body>
 </html>

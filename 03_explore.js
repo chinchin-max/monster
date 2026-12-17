@@ -71,7 +71,8 @@ function move(dr, dc) {
     if (zone.includes("ป่าลึก") || zone.includes("ทุ่งหญ้า") || zone.includes("ป่าชายแดน")) soundType = 'grass';
     else if (zone.includes("เมืองหลวง")) soundType = 'stone';
     else if (zone.includes("ภูเขาหิน")) soundType = 'mountain';
-    else if (zone.includes("มหาสมุทร")) soundType = 'water';
+    else if (zone.includes("มหาสมุทร") || zone.includes("ถ้ำน้ำแข็ง") || zone.includes("ยอดเขาหิมะ")) soundType = 'water';
+    else if (zone.includes("ทะเลทราย") || zone.includes("ซากอารยธรรม")) soundType = 'mountain';
 
     playStepSound(soundType);
     updateAmbientSound(zone);
@@ -83,7 +84,7 @@ function move(dr, dc) {
       return;
     }
 
-    // นำทางร้านทีละก้าว — บอกทิศถัดไปหลังเดิน
+    // นำทางร้านทีละก้าว — คำนวณใหม่ทุกก้าว (รวมตอนเดินผิดทาง)
     if (shopGuideTarget) {
       if (r === shopGuideTarget.row && c === shopGuideTarget.col) {
         var nm = shopGuideTarget.name;
@@ -93,15 +94,24 @@ function move(dr, dc) {
         return;
       }
       var next = nextStepToward(r, c, shopGuideTarget.row, shopGuideTarget.col);
-      announce("ไป" + shopGuideTarget.name + "\nก้าวถัดไป: " + next.label + "\nเหลือ " + next.dist + " ก้าว");
-      if (typeof speakOnly === 'function') speakOnly("ก้าวถัดไป " + next.label + " เหลือ " + next.dist + " ก้าว");
+      var prevDist = (typeof shopGuideTarget._lastDist === 'number') ? shopGuideTarget._lastDist : null;
+      shopGuideTarget._lastDist = next.dist;
+      var distNote = '';
+      if (prevDist !== null && next.dist > prevDist) distNote = ' (ห่างขึ้น — กลับทิศ)';
+      else if (prevDist !== null && next.dist < prevDist) distNote = ' (ใกล้ขึ้น)';
+      announce("ไป" + shopGuideTarget.name + "\nก้าวถัดไป: " + next.label + "\nเหลือ " + next.dist + " ก้าว" + distNote);
+      if (typeof speakOnly === 'function') {
+        var s = "ก้าวถัดไป " + next.label + " เหลือ " + next.dist + " ก้าว";
+        if (distNote.indexOf('ห่าง') >= 0) s += ' ห่างขึ้นแล้ว';
+        speakOnly(s);
+      }
       return;
     }
 
     // เหตุการณ์สุ่มตอนเดิน (เบา ๆ) — นอกเมือง ไม่ทับร้าน
     const catchZone = getCatchZone(zone);
     var canEncounter = Date.now() >= (encounterSafeUntil || 0);
-    if (catchZone && canEncounter && !shop && Math.random() < 0.045 && typeof triggerWalkEvent === 'function') {
+    if (catchZone && canEncounter && !shop && Math.random() < ((typeof BALANCE !== "undefined" && BALANCE.walkEventRate) || 0.04) && typeof triggerWalkEvent === 'function') {
       var ev = triggerWalkEvent();
       if (ev) {
         announce((ev.text || '') + '\nโซน: ' + zone, false);
@@ -113,7 +123,7 @@ function move(dr, dc) {
     }
 
     // มอนโผล่เองนอกเมือง + ช่วงปลอดภัยหลังต่อสู้
-    if (catchZone && canEncounter && Math.random() < 0.12) {
+    if (catchZone && canEncounter && Math.random() < ((typeof BALANCE !== "undefined" && BALANCE.walkEncounterRate) || 0.11)) {
       startSearch(true);
       return;
     }
@@ -175,7 +185,8 @@ var SHOP_TRACK_LIST = [
   { row: 50, col: 48, id: 'food_shop', name: 'ร้านอาหารสัตว์' },
   { row: 52, col: 50, id: 'evo_shop', name: 'ร้านหินวิวัฒนาการ' },
   { row: 50, col: 50, id: 'arena', name: 'ลานประลอง' },
-  { row: 50, col: 52, id: 'info_center', name: 'ศูนย์ข้อมูล' }
+  { row: 50, col: 52, id: 'info_center', name: 'ศูนย์ข้อมูล' },
+  { row: 48, col: 48, id: 'trade_center', name: 'ศูนย์แลกเปลี่ยน' }
 ];
 
 function directionHint(fromR, fromC, toR, toC) {

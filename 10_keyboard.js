@@ -1,8 +1,8 @@
 var _helpPage = 0;
 var HELP_PAGES = [
-  '=== ควบคุม ===\nลูกศร/WASD เดิน · Enter ยืนยัน · Esc ปิดเมนูหรือยกเลิกนำทาง\nC นำทางร้าน · I คลัง · J สมุดมอน · H สถานะ · B พิกัด · M หน้าถัดไป · O เสียง',
+  '=== ควบคุม ===\nลูกศร/WASD เดิน · Enter ยืนยัน · Esc ปิดเมนูหรือยกเลิกนำทาง\nC นำทางร้าน (รวมศูนย์แลกเปลี่ยน) · I คลัง · J สมุดมอน · H สถานะ · B พิกัด · M หน้าถัดไป · O เสียง',
   '=== ร้านและเมือง ===\nC บอกก้าวถัดไปถึงร้าน · Esc ยกเลิกนำทาง\nเข้าเมืองฮีลมอนทั้งหมด · ศูนย์ข้อมูล: เควสรายวัน เควสหลัก สมุดมอน เป้าหมาย ลาน',
-  '=== ต่อสู้ ===\nเจอมอนรอ 3 วิ · จำมอนตัวล่าสุดอัตโนมัติ\nสกิล: ปกติ หนัก ธาตุ(โอกาสพิษ) ป้องกัน · ใช้ยา(อาหาร) · สลับมอน · โยนบอล · หนี\nชนะ/จับ/วิวัฒนาการได้ XP ผู้เล่น · ปลดล็อกตามเลเวล · วิวัฒนาการมอน 2 ขั้น · พัก 8 วิหลังสู้'
+  '=== ต่อสู้ ===\nเจอมอนรอสั้น ๆ (Enter ข้ามได้) · จำมอนตัวล่าสุดอัตโนมัติ\nสกิล: ปกติ หนัก ธาตุ พิเศษ(Lv.8+) ป้องกัน · ใช้ยา · สลับมอน · โยนบอล · หนี · แผนที่ 120x120 โซนใหม่มุมแผนที่\nชนะ/จับ/วิวัฒนาการได้ XP ผู้เล่น · ปลดล็อกตามเลเวล · วิวัฒนาการมอน 2 ขั้น · พัก 8 วิหลังสู้'
 ];
 // ============================================================
 // Keyboard
@@ -76,7 +76,7 @@ window.addEventListener('keydown', function(e) {
       if (typeof speakOnly === 'function') speakOnly(status);
     }
   }
-  else if (mode === 'shop' || mode === 'catch_select' || mode === 'arena_select' || mode === 'battle' || mode === 'inventory' || mode === 'inventory_action' || mode === 'inventory_feed_select' || mode === 'inventory_evo_select' || mode === 'inventory_nick' || mode === 'settings' || mode === 'encounter_wait' || mode === 'battle_result' || mode === 'info_center' || mode === 'pokedex' || mode === 'battle_switch') {
+  else if (mode === 'shop' || mode === 'catch_select' || mode === 'arena_select' || mode === 'battle' || mode === 'inventory' || mode === 'inventory_action' || mode === 'inventory_feed_select' || mode === 'inventory_evo_select' || mode === 'inventory_nick' || mode === 'settings' || mode === 'encounter_wait' || mode === 'battle_result' || mode === 'info_center' || mode === 'pokedex' || mode === 'battle_switch' || mode === 'trade' || mode === 'trade_pet_select') {
     if (mode === 'settings' && (key === '+' || key === '=' || code === 'NumpadAdd')) {
       e.preventDefault();
       if (typeof adjustSelectedSound === 'function') adjustSelectedSound(1);
@@ -88,8 +88,20 @@ window.addEventListener('keydown', function(e) {
       return;
     }
 
-    if (mode === 'encounter_wait' || mode === 'battle_result') {
+    if (mode === 'battle_result') {
       e.preventDefault();
+      return;
+    }
+    // encounter_wait: อนุญาต Enter (ข้ามรอ) และ Esc (หนี) เท่านั้น
+    if (mode === 'encounter_wait') {
+      if (code === 'Enter') {
+        e.preventDefault();
+        handleConfirm();
+      } else if (code === 'Escape') {
+        handleEsc();
+      } else {
+        e.preventDefault();
+      }
       return;
     }
     if (code === 'ArrowUp' || code === 'KeyW') {
@@ -144,8 +156,16 @@ function handleConfirm() {
     });
     renderMenu(menuTitle || 'ร้านค้า', 'ลูกศรขึ้น/ลง เลือก | Enter ซื้อ | Esc กลับ');
   } else if (mode === 'encounter_wait') {
-    if (window._encounterWaitTimer) { clearTimeout(window._encounterWaitTimer); window._encounterWaitTimer = null; }
-    returnToExplore('คุณหนีจากสัตว์ป่า');
+    // Enter = ข้ามเวลารอ ไปเลือกมอนทันที (Esc ยังหนีได้)
+    if (window._encounterWaitTimer) {
+      clearTimeout(window._encounterWaitTimer);
+      window._encounterWaitTimer = null;
+    }
+    if (typeof window._openEncounterSelect === 'function') {
+      window._openEncounterSelect();
+    } else {
+      returnToExplore('คุณหนีจากสัตว์ป่า');
+    }
   } else if (mode === 'catch_select') {
     if (menuOptions[menuCursor]) selectBattlePet(menuOptions[menuCursor].id);
   } else if (mode === 'arena_select') {
@@ -185,6 +205,10 @@ function handleConfirm() {
   } else if (mode === 'pokedex') {
     // แค่ดู ไม่ต้องยืนยัน
     if (typeof speakOnly === 'function' && menuOptions[menuCursor]) speakOnly(menuOptions[menuCursor].speak || menuOptions[menuCursor].label);
+  } else if (mode === 'trade') {
+    if (typeof handleTradeConfirm === 'function') handleTradeConfirm();
+  } else if (mode === 'trade_pet_select') {
+    if (typeof confirmTradePet === 'function') confirmTradePet();
   } else if (mode === 'settings') {
     if (typeof adjustSelectedSound === 'function') adjustSelectedSound(1);
   } else if (mode === 'explore') {
@@ -250,7 +274,12 @@ function handleEsc() {
     if (typeof hideA11yList === 'function') hideA11yList();
     returnToExplore('ปิดกระเป๋า พร้อมเดิน');
   } else if (mode === 'encounter_wait') {
-    if (window._encounterWaitTimer) { clearTimeout(window._encounterWaitTimer); window._encounterWaitTimer = null; }
+    // Esc = หนีจากสัตว์ป่า
+    if (window._encounterWaitTimer) {
+      clearTimeout(window._encounterWaitTimer);
+      window._encounterWaitTimer = null;
+    }
+    window._openEncounterSelect = null;
     returnToExplore('คุณหนีจากสัตว์ป่า');
   } else if (mode === 'catch_select') {
     if (typeof endBattleToExplore === 'function') endBattleToExplore();
@@ -263,6 +292,15 @@ function handleEsc() {
     if (typeof speakOnly === 'function') speakOnly('คุณหนีจากสัตว์ป่า');
   } else if (mode === 'battle') {
     doSkill('flee');
+  } else if (mode === 'trade' || mode === 'trade_pet_select') {
+    if (mode === 'trade_pet_select') {
+      mode = 'trade';
+      if (typeof buildTradeMenu === 'function') buildTradeMenu();
+      if (typeof renderTradeMenu === 'function') renderTradeMenu(false);
+    } else {
+      if (typeof hideA11yList === 'function') hideA11yList();
+      returnToExplore('ปิดศูนย์แลกเปลี่ยน พร้อมเดิน');
+    }
   } else if (mode === 'shop') {
     if (typeof hideA11yList === 'function') hideA11yList();
     returnToExplore('ปิดร้าน พร้อมเดิน');
