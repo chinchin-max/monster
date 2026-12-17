@@ -161,11 +161,17 @@ function nextStepToward(fromR, fromC, toR, toC) {
 function checkCurrentPosition() {
   const zone = getZoneName(r, c);
   const shop = getShopAt(r, c);
-  const catchable = getCatchZone(zone) ? "มอนโผล่ได้ตอนเดิน (มีช่วงพักหลังต่อสู้)" : "เขตปลอดภัย (มีร้าน + ลานประลอง)";
-  let text = "พิกัด: " + (r+1) + ", " + (c+1) + "\nโซน: " + zone + "\n" + catchable + "\nชัยชนะลานประลอง: " + (playerData.arenaWins || 0);
+  // สั้น: พิกัด + โซน (+ นำทาง/ร้านถ้ามี) — ชัยชนะลานไปอยู่ปุ่มสถานะ
+  let text = "พิกัด: " + (r+1) + ", " + (c+1) + "\nโซน: " + zone;
   if (shopGuideTarget) text += "\nนำทางไป: " + shopGuideTarget.name;
-  if (shop) text += "\n\nคุณยืนอยู่หน้า: " + shop.name + "\nกด Enter เพื่อเปิด";
+  if (shop) text += "\nคุณยืนอยู่หน้า: " + shop.name + " · กด Enter เพื่อเปิด";
   announce(text);
+  if (typeof speakOnly === 'function') {
+    var s = 'พิกัด ' + (r+1) + ', ' + (c+1) + '. โซน ' + zone;
+    if (shopGuideTarget) s += '. นำทางไป ' + shopGuideTarget.name;
+    if (shop) s += '. อยู่หน้า' + shop.name;
+    speakOnly(s);
+  }
 }
 
 function tryInteract() {

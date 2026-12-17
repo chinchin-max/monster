@@ -572,8 +572,7 @@ function setupActionButtons() {
         }
       } else if (action === 'status') {
         if (mode === 'explore') {
-          if (typeof showPlayerStatus === 'function') showPlayerStatus(true); // short: ไม่เน้นพิกัด
-          else if (typeof showPlayerStatus === 'function') showPlayerStatus();
+          if (typeof showPlayerStatus === 'function') showPlayerStatus(true); // สั้น ไม่รวมพิกัด
         } else if (typeof rereadCurrentMenuItem === 'function') {
           rereadCurrentMenuItem();
         }

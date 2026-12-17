@@ -5,7 +5,7 @@ var HELP_PAGES = [
   '=== ต่อสู้ ===\nเจอมอนรอสั้น ๆ (Enter ข้ามได้) · จำมอนตัวล่าสุดอัตโนมัติ\nสกิล: ปกติ หนัก ธาตุ พิเศษ(Lv.8+) ป้องกัน · ใช้ยา · สลับมอน · โยนบอล · หนี · แผนที่ 120x120 โซนใหม่มุมแผนที่\nชนะ/จับ/วิวัฒนาการได้ XP ผู้เล่น · ปลดล็อกตามเลเวล · วิวัฒนาการมอน 2 ขั้น · พัก 8 วิหลังสู้'
 ];
 
-/** สถานะผู้เล่น — shortMode=true สำหรับมือถือ (ไม่พูดพิกัด/โซนยาว) */
+/** สถานะผู้เล่น — shortMode=true = ไม่พูดพิกัด/โซน (ใช้ทั้ง H และปุ่มสถานะมือถือ) */
 function showPlayerStatus(shortMode) {
   var pets = (typeof petInventory !== 'undefined') ? petInventory.length : 0;
   var faint = 0;
@@ -88,7 +88,7 @@ window.addEventListener('keydown', function(e) {
       if (typeof showPokedex === 'function') showPokedex();
     }
     else if (code === 'KeyH') {
-      if (typeof showPlayerStatus === 'function') showPlayerStatus(true); // สั้น: ไม่รวมพิกัด (ใช้ B แทน)
+      if (typeof showPlayerStatus === 'function') showPlayerStatus(true); // สั้น: ไม่รวมพิกัด (พิกัดใช้ B / ปุ่มพิกัด)
     }
   }
   else if (mode === 'shop' || mode === 'catch_select' || mode === 'arena_select' || mode === 'battle' || mode === 'inventory' || mode === 'inventory_action' || mode === 'inventory_feed_select' || mode === 'inventory_evo_select' || mode === 'inventory_nick' || mode === 'settings' || mode === 'encounter_wait' || mode === 'battle_result' || mode === 'info_center' || mode === 'pokedex' || mode === 'battle_switch' || mode === 'trade' || mode === 'trade_pet_select') {
