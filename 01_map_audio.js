@@ -12,6 +12,10 @@ function createSafeAudio(src, options) {
   const audio = new Audio();
   audio.preload = opts.preload || 'metadata';
   audio.loop = !!opts.loop;
+  // ระบุช่องเสียง: bgm | sfx | ambient — ใช้ตอนเล่นเพื่อบังคับ volume ใหม่ทุกครั้ง (สำคัญบนมือถือ)
+  if (opts.channel) {
+    try { audio.dataset.channel = opts.channel; } catch (e) {}
+  }
   if (typeof opts.volume === 'number') {
     audio.volume = Math.max(0, Math.min(1, opts.volume));
   }
@@ -22,73 +26,90 @@ function createSafeAudio(src, options) {
   return audio;
 }
 
+/** คืนค่า volume ตามช่องของ audio element (อ่านจาก audioSettings ปัจจุบัน) */
+function resolveChannelVolume(audioEl) {
+  var ch = (audioEl && audioEl.dataset && audioEl.dataset.channel) || 'sfx';
+  if (typeof audioSettings === 'undefined') {
+    if (ch === 'bgm') return 0.4;
+    if (ch === 'ambient') return 0.35;
+    return 0.55;
+  }
+  var base = clampVolume(audioSettings[ch] != null ? audioSettings[ch] : 0.5);
+  // เสียงก้าวเบาลงนิด / เสียงสำคัญดังขึ้นนิด — ยังอยู่ในสเกลของช่อง sfx
+  if (ch === 'sfx' && audioEl && audioEl.dataset) {
+    if (audioEl.dataset.sfxBoost === '1') return clampVolume(base * 1.15);
+    if (audioEl.dataset.sfxSoft === '1') return clampVolume(base * 0.85);
+  }
+  return base;
+}
+
 function safePlayAudio(audioEl, resetTime) {
   if (!audioEl || (audioEl.dataset && audioEl.dataset.loadError === '1')) return;
   try {
-    if (resetTime) audioEl.currentTime = 0;
+    // บังคับ volume ทุกครั้งก่อน play — แก้ปัญหาปรับบนมือถือแล้วไม่เปลี่ยน
+    audioEl.volume = resolveChannelVolume(audioEl);
+    if (resetTime) {
+      try { audioEl.currentTime = 0; } catch (e) {}
+    }
     const p = audioEl.play();
     if (p && typeof p.catch === 'function') p.catch(function() {});
   } catch (e) {}
 }
 
-const bgm = createSafeAudio('music-bg.wav', { loop: true, volume: 0.40 });
+const bgm = createSafeAudio('music-bg.wav', { loop: true, volume: 0.40, channel: 'bgm' });
+
+function sfxAudio(src, softOrBoost) {
+  var a = createSafeAudio(src, { channel: 'sfx' });
+  if (softOrBoost === 'soft') {
+    try { a.dataset.sfxSoft = '1'; } catch (e) {}
+  } else if (softOrBoost === 'boost') {
+    try { a.dataset.sfxBoost = '1'; } catch (e) {}
+  }
+  return a;
+}
 
 const sounds = {
-  // เดิน
-  grass:    [createSafeAudio('step_grass1.wav'), createSafeAudio('step_grass2.wav'), createSafeAudio('step_grass3.wav')],
-  mountain: [createSafeAudio('step_mountain.wav')],
-  stone:    [createSafeAudio('step_stone1.wav'), createSafeAudio('step_stone2.wav')],
-  dirt:     [createSafeAudio('step_dirt1.wav'), createSafeAudio('step_dirt2.wav')],
-  water:    [createSafeAudio('step_water1.wav'), createSafeAudio('step_water2.wav')],
-  wall:     createSafeAudio('wall_hit.wav'),
-  edge:     createSafeAudio('edge_hit.wav'),
+  // เดิน (sfx soft)
+  grass:    [sfxAudio('step_grass1.wav', 'soft'), sfxAudio('step_grass2.wav', 'soft'), sfxAudio('step_grass3.wav', 'soft')],
+  mountain: [sfxAudio('step_mountain.wav', 'soft')],
+  stone:    [sfxAudio('step_stone1.wav', 'soft'), sfxAudio('step_stone2.wav', 'soft')],
+  dirt:     [sfxAudio('step_dirt1.wav', 'soft'), sfxAudio('step_dirt2.wav', 'soft')],
+  water:    [sfxAudio('step_water1.wav', 'soft'), sfxAudio('step_water2.wav', 'soft')],
+  wall:     sfxAudio('wall_hit.wav'),
+  edge:     sfxAudio('edge_hit.wav'),
   // ambient
-  ocean:    createSafeAudio('ocean_ambient.wav', { loop: true, preload: 'none', volume: 0.35 }),
-  forest:   createSafeAudio('forest_ambient.wav', { loop: true, preload: 'none', volume: 0.42 }),
+  ocean:    createSafeAudio('ocean_ambient.wav', { loop: true, preload: 'none', volume: 0.35, channel: 'ambient' }),
+  forest:   createSafeAudio('forest_ambient.wav', { loop: true, preload: 'none', volume: 0.42, channel: 'ambient' }),
   // ต่อสู้ / มอน
-  encounter: createSafeAudio('sfx_encounter.wav'),
-  attack:    createSafeAudio('sfx_attack.wav'),
-  hit:       createSafeAudio('sfx_hit.wav'),
-  miss:      createSafeAudio('sfx_miss.wav'),
-  win:       createSafeAudio('sfx_win.wav'),
-  lose:      createSafeAudio('sfx_lose.wav'),
-  flee:      createSafeAudio('sfx_flee.wav'),
+  encounter: sfxAudio('sfx_encounter.wav', 'boost'),
+  attack:    sfxAudio('sfx_attack.wav'),
+  hit:       sfxAudio('sfx_hit.wav'),
+  miss:      sfxAudio('sfx_miss.wav'),
+  win:       sfxAudio('sfx_win.wav', 'boost'),
+  lose:      sfxAudio('sfx_lose.wav'),
+  flee:      sfxAudio('sfx_flee.wav'),
   // บอล
-  throw_ball: createSafeAudio('sfx_throw_ball.wav'),
-  catch_ok:   createSafeAudio('sfx_catch_ok.wav'),
-  catch_fail: createSafeAudio('sfx_catch_fail.wav'),
+  throw_ball: sfxAudio('sfx_throw_ball.wav'),
+  catch_ok:   sfxAudio('sfx_catch_ok.wav', 'boost'),
+  catch_fail: sfxAudio('sfx_catch_fail.wav'),
   // ร้าน / คลัง
-  shop_open:  createSafeAudio('sfx_shop_open.wav'),
-  buy:        createSafeAudio('sfx_buy.wav'),
-  no_money:   createSafeAudio('sfx_no_money.wav'),
-  sell:       createSafeAudio('sfx_sell.wav'),
-  feed:       createSafeAudio('sfx_feed.wav'),
-  evolve:     createSafeAudio('sfx_evolve.wav'),
-  menu:       createSafeAudio('sfx_menu.wav'),
+  shop_open:  sfxAudio('sfx_shop_open.wav'),
+  buy:        sfxAudio('sfx_buy.wav'),
+  no_money:   sfxAudio('sfx_no_money.wav'),
+  sell:       sfxAudio('sfx_sell.wav'),
+  feed:       sfxAudio('sfx_feed.wav'),
+  evolve:     sfxAudio('sfx_evolve.wav', 'boost'),
+  menu:       sfxAudio('sfx_menu.wav'),
   // อื่นๆ
-  chat:       createSafeAudio('sfx_chat.wav'),
-  error:      createSafeAudio('sfx_error.wav'),
-  confirm:    createSafeAudio('sfx_confirm.wav')
+  chat:       sfxAudio('sfx_chat.wav'),
+  error:      sfxAudio('sfx_error.wav'),
+  confirm:    sfxAudio('sfx_confirm.wav')
 };
 
-Object.keys(sounds).forEach(function(k) {
-  var item = sounds[k];
-  if (k === 'ocean' || k === 'forest') return; // ambient ตั้งด้านล่าง + preload none แล้ว
-  if (Array.isArray(item)) {
-    item.forEach(function(s) {
-      try { s.volume = 0.45; } catch (e) {}
-    });
-  } else if (item) {
-    try { item.volume = 0.55; } catch (e) {}
-  }
-});
 try {
-  sounds.ocean.loop = true;  sounds.ocean.volume = 0.35;
-  sounds.forest.loop = true; sounds.forest.volume = 0.42;
+  if (sounds.ocean) { sounds.ocean.loop = true; }
+  if (sounds.forest) { sounds.forest.loop = true; }
 } catch (e) {}
-['encounter','win','evolve','catch_ok'].forEach(function(k) {
-  if (sounds[k]) try { sounds[k].volume = 0.65; } catch (e) {}
-});
 
 // ===== ระดับเสียง (บันทึก localStorage) — ใช้ได้ทั้งแบบขั้น (steps) และแบบค่าตรง (0.0 - 1.0) =====
 const STORAGE_KEY_VOLUME = 'tri_monster_volume_v1';
@@ -181,30 +202,43 @@ function setAllAudioVolume(value) {
 }
 
 function applyAudioSettings() {
+  // บังคับใส่ volume ให้ทุก element ตามช่อง — เรียกทุกครั้งที่ปรับ (มือถือต้อง set ซ้ำ)
   try {
     if (bgm) {
-      bgm.volume = clampVolume(audioSettings.bgm);
+      bgm.dataset.channel = 'bgm';
+      var bv = clampVolume(audioSettings.bgm);
+      bgm.volume = bv;
+      if (bv <= 0.001) {
+        try { bgm.pause(); } catch (e) {}
+      }
     }
   } catch (e) {}
 
-  var sfxVol = clampVolume(audioSettings.sfx);
-  var ambVol = clampVolume(audioSettings.ambient);
-
   Object.keys(sounds).forEach(function(k) {
     var item = sounds[k];
-    if (k === 'ocean' || k === 'forest') {
-      if (item) item.volume = ambVol;
+    if (!item) return;
+    if (Array.isArray(item)) {
+      item.forEach(function(s) {
+        try {
+          if (!s.dataset.channel) s.dataset.channel = 'sfx';
+          s.volume = resolveChannelVolume(s);
+        } catch (e) {}
+      });
       return;
     }
-    if (Array.isArray(item)) {
-      item.forEach(function(s) { s.volume = clampVolume(sfxVol * 0.85); });
-    } else if (item) {
-      item.volume = sfxVol;
-    }
-  });
-
-  ['encounter','win','evolve','catch_ok'].forEach(function(k) {
-    if (sounds[k]) sounds[k].volume = clampVolume(sfxVol * 1.15);
+    try {
+      if (k === 'ocean' || k === 'forest') {
+        item.dataset.channel = 'ambient';
+      } else if (!item.dataset.channel) {
+        item.dataset.channel = 'sfx';
+      }
+      var vol = resolveChannelVolume(item);
+      item.volume = vol;
+      // ambient ที่ volume 0 → pause ให้เงียบชัด
+      if ((k === 'ocean' || k === 'forest') && vol <= 0.001) {
+        try { item.pause(); } catch (e) {}
+      }
+    } catch (e) {}
   });
 }
 
@@ -303,17 +337,22 @@ function playWallSound() { playSfx('wall'); }
 function playEdgeSound() { playSfx('edge'); }
 
 function updateAmbientSound(zone) {
-  const isOcean  = zone.includes("มหาสมุทร");
+  const isOcean  = zone.includes("มหาสมุทร") || zone.includes("ถ้ำน้ำแข็ง") || zone.includes("ยอดเขาหิมะ");
   const isForest = zone.includes("ป่าลึก") || zone.includes("ป่าชายแดน");
-  if (isOcean) {
+  var ambOn = true;
+  try {
+    if (typeof audioSettings !== 'undefined' && clampVolume(audioSettings.ambient) <= 0.001) ambOn = false;
+  } catch (e) {}
+
+  if (isOcean && ambOn) {
     if (sounds.ocean && sounds.ocean.paused) safePlayAudio(sounds.ocean, true);
   } else if (sounds.ocean && !sounds.ocean.paused) {
-    sounds.ocean.pause();
+    try { sounds.ocean.pause(); } catch (e) {}
   }
-  if (isForest) {
+  if (isForest && ambOn) {
     if (sounds.forest && sounds.forest.paused) safePlayAudio(sounds.forest, true);
   } else if (sounds.forest && !sounds.forest.paused) {
-    sounds.forest.pause();
+    try { sounds.forest.pause(); } catch (e) {}
   }
 }
 

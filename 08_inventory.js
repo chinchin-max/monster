@@ -442,8 +442,21 @@ function startBGM() {
   try {
     if (!bgm) return;
     bgm.loop = true;
-    if (typeof audioSettings !== 'undefined') bgm.volume = audioSettings.bgm;
-    else if (bgm.volume > 0.45) bgm.volume = 0.4;
+    try { bgm.dataset.channel = 'bgm'; } catch (e) {}
+    // บังคับ volume จาก settings ทุกครั้ง (มือถือมักไม่จำค่าเก่า)
+    if (typeof audioSettings !== 'undefined' && typeof clampVolume === 'function') {
+      bgm.volume = clampVolume(audioSettings.bgm);
+    } else if (typeof audioSettings !== 'undefined') {
+      bgm.volume = Math.max(0, Math.min(1, Number(audioSettings.bgm) || 0.4));
+    } else if (bgm.volume > 0.45) {
+      bgm.volume = 0.4;
+    }
+    // ถ้าตั้งเป็น 0 ให้ pause เลย จะได้เงียบชัดบนมือถือ
+    if (bgm.volume <= 0.001) {
+      try { bgm.pause(); } catch (e) {}
+      bgmStarted = false;
+      return;
+    }
     var p = bgm.play();
     if (p && typeof p.then === 'function') {
       p.then(function() { bgmStarted = true; }).catch(function() {

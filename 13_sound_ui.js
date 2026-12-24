@@ -31,14 +31,46 @@
   function adjustChannel(kind, dir) {
     if (typeof audioSettings === 'undefined' || typeof stepChannelVolume !== 'function') return;
     stepChannelVolume(kind, dir);
+    // บังคับ apply อีกรอบหลัง step (กันมือถือไม่ยอมอัปเดต)
+    if (typeof applyAudioSettings === 'function') applyAudioSettings();
     refreshVolumePanelUI();
-
-    if (kind === 'bgm' && typeof startBGM === 'function') startBGM();
-    if (kind === 'sfx' && typeof playSfx === 'function') playSfx('confirm');
-    else if (typeof playSfx === 'function') playSfx('menu');
 
     var label = kind === 'bgm' ? 'เพลงพื้นหลัง' : kind === 'sfx' ? 'เอฟเฟกต์' : 'บรรยากาศ';
     var val = audioSettings[kind];
+
+    // ทดสอบเสียงตามช่องที่เพิ่งปรับ — ให้ผู้ใช้ได้ยินผลทันที
+    if (kind === 'bgm') {
+      if (typeof startBGM === 'function') startBGM();
+      if (val > 0.001 && typeof playSfx === 'function') playSfx('menu');
+    } else if (kind === 'ambient') {
+      try {
+        if (typeof sounds !== 'undefined' && sounds.ocean) {
+          if (val <= 0.001) {
+            try { sounds.ocean.pause(); } catch (e) {}
+            try { if (sounds.forest) sounds.forest.pause(); } catch (e) {}
+          } else {
+            sounds.ocean.dataset.channel = 'ambient';
+            sounds.ocean.volume = (typeof clampVolume === 'function') ? clampVolume(val) : val;
+            var op = sounds.ocean.play();
+            if (op && op.catch) op.catch(function() {});
+            setTimeout(function() {
+              try {
+                if (typeof getZoneName === 'function' && typeof r === 'number' && typeof c === 'number') {
+                  var z = getZoneName(r, c) || '';
+                  if (z.indexOf('มหาสมุทร') < 0 && z.indexOf('น้ำแข็ง') < 0 && z.indexOf('หิมะ') < 0) {
+                    sounds.ocean.pause();
+                  }
+                }
+              } catch (e) {}
+            }, 900);
+          }
+        }
+      } catch (e) {}
+      if (typeof playSfx === 'function') playSfx('menu');
+    } else {
+      if (typeof playSfx === 'function') playSfx('confirm');
+    }
+
     if (typeof speakOnly === 'function') {
       speakOnly(label + '. ' + volumeLabel(val));
     }
@@ -64,9 +96,9 @@
       function fire(e) {
         if (e) { e.preventDefault(); e.stopPropagation(); }
         var now = Date.now();
-        if (now - last < 200) return;
+        // debounce กัน touchend + click ยิงซ้ำบนมือถือ
+        if (now - last < 320) return;
         last = now;
-        if (typeof startBGM === 'function') startBGM();
         fn(e);
       }
       el.addEventListener('click', fire);
@@ -82,6 +114,7 @@
     });
 
     bind(document.getElementById('volTestBtn'), function() {
+      if (typeof applyAudioSettings === 'function') applyAudioSettings();
       if (typeof playSfx === 'function') {
         playSfx('hit');
         setTimeout(function() { playSfx('win'); }, 180);
