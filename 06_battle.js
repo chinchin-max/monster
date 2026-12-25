@@ -64,14 +64,21 @@ function renderBattleMenu(extraMsg, customSpeak) {
   let t = '=== การต่อสู้ ===\n\n';
   if (extraMsg) t += extraMsg + '\n\n';
   if (myPet) {
-    var myPoisonTag = (battleState.myPoisonTurns > 0) ? (' [พิษ ' + battleState.myPoisonTurns + ']') : '';
-    t += 'คุณ: ' + myPet.name + ' Lv.' + myPet.level + ' (' + myPet.element + ')' + myPoisonTag + '\n';
+    var myTags = '';
+    if (battleState.myPoisonTurns > 0) myTags += ' [พิษ ' + battleState.myPoisonTurns + ']';
+    if (battleState.myStunTurns > 0) myTags += ' [สตัน]';
+    if (battleState.myGuard) myTags += ' [เกราะ]';
+    if (battleState.myAtkBuff) myTags += ' [บัฟโจมตี]';
+    t += 'คุณ: ' + myPet.name + ' Lv.' + myPet.level + ' (' + myPet.element + ')' + myTags + '\n';
     t += 'HP ' + myPet.hp + '/' + myPet.maxHp + ' | ATK ' + myPet.atk + '\n\n';
   } else {
     t += 'คุณ: (ยังไม่มีสัตว์เลี้ยง)\n\n';
   }
-  var poisonTag = (battleState.enemyPoisonTurns > 0) ? (' [พิษ ' + battleState.enemyPoisonTurns + ']') : '';
-  t += 'ศัตรู: ' + enemy.name + ' Lv.' + enemy.level + ' (' + enemy.element + ')' + poisonTag + '\n';
+  var eTags = '';
+  if (battleState.enemyPoisonTurns > 0) eTags += ' [พิษ ' + battleState.enemyPoisonTurns + ']';
+  if (battleState.enemyStunTurns > 0) eTags += ' [สตัน]';
+  if (battleState.enemyGuard) eTags += ' [เกราะ]';
+  t += 'ศัตรู: ' + enemy.name + ' Lv.' + enemy.level + ' (' + enemy.element + ')' + eTags + '\n';
   t += 'HP ' + Math.max(0, enemy.hp) + '/' + enemy.maxHp + ' | ATK ' + enemy.atk + '\n\n';
   t += 'เลือกสกิล (ลูกศรขึ้น/ลง | Enter ใช้):\n\n';
   menuOptions.forEach(function(opt, i) {
@@ -306,6 +313,24 @@ function doSkill(skill) {
       return;
     }
 
+    // สตันเรา: ข้ามการโจมตี แล้วยังโดนสวนกลับ
+    if (battleState.myStunTurns > 0) {
+      battleState.myStunTurns--;
+      var stunLog = 'มอนเราถูกสตัน! โจมตีไม่ได้รอบนี้\n';
+      stunLog = (typeof applyPoisonTicks === 'function' ? applyPoisonTicks() : '') + stunLog;
+      var cRes = enemyCounterAttack();
+      stunLog += cRes.text;
+      if (battleState.myPet && battleState.myPet.hp <= 0) {
+        playSfx('lose');
+        finishBattleWithMessage(stunLog + '\nสัตว์เลี้ยงหมดแรง! คุณแพ้', 'ถูกสตันแล้วมอนหมดแรง');
+        return;
+      }
+      buildBattleOptions();
+      menuCursor = 0;
+      renderBattleMenu(stunLog.trim(), stunLog.replace(/\n+/g, '. '));
+      return;
+    }
+
     let dmg = myPet.atk;
     let miss = 0;
     if (battleState.myAtkBuff) {
@@ -333,11 +358,21 @@ function doSkill(skill) {
       log += "โจมตีพลาด!\n";
     } else {
       playSfx('hit');
+      if (battleState.enemyGuard) {
+        dmg = Math.max(1, Math.floor(dmg * 0.45));
+        battleState.enemyGuard = false;
+        log += 'ศัตรูตั้งเกราะไว้! ';
+      }
       enemy.hp = Math.max(0, enemy.hp - dmg);
       log += "สร้างความเสียหาย " + dmg + " แต้ม! HP ศัตรูเหลือ " + enemy.hp + "\n";
       if (skill === 'element' && enemy.hp > 0 && Math.random() < ((typeof BALANCE !== 'undefined' && BALANCE.poisonChance) || 0.30)) {
         battleState.enemyPoisonTurns = 3;
         log += "ติดพิษ! ศัตรูจะเสีย HP ทุกเทิร์น (3 เทิร์น)\n";
+      }
+      // โจมตีหนักมีโอกาสสตันศัตรู
+      if (skill === 'heavy' && enemy.hp > 0 && Math.random() < 0.18) {
+        battleState.enemyStunTurns = 1;
+        log += "สตันศัตรู 1 เทิร์น!\n";
       }
     }
     // ปลายเทิร์น: พิษทำงาน
@@ -515,7 +550,42 @@ function enemyCounterAttack() {
   if (!battleState || !battleState.myPet) return { text: "", speakHint: "" };
   const myPet = battleState.myPet;
   const enemy = battleState.enemy;
+
+  // สตัน: ศัตรูข้ามเทิร์น
+  if (battleState.enemyStunTurns > 0) {
+    battleState.enemyStunTurns--;
+    return {
+      text: enemy.name + ' ถูกสตัน! ข้ามเทิร์น (เหลือ ' + battleState.enemyStunTurns + ')\n',
+      speakHint: enemy.name + ' ถูกสตัน ข้ามเทิร์น'
+    };
+  }
+
+  // AI เล็กน้อย: ถ้า HP ต่ำมีโอกาสตั้งท่าป้องกัน, ถ้าได้เปรียบธาตุโจมตีหนัก
+  var action = 'attack';
+  var hpRatio = enemy.maxHp > 0 ? (enemy.hp / enemy.maxHp) : 1;
+  if (hpRatio < 0.35 && Math.random() < 0.40) action = 'guard';
+  else if (ELEMENT_WEAKNESS[myPet.element] === enemy.element && Math.random() < 0.35) action = 'heavy';
+  else if (Math.random() < 0.12) action = 'heavy';
+
+  if (action === 'guard') {
+    battleState.enemyGuard = true;
+    return {
+      text: enemy.name + ' ตั้งท่าป้องกัน! รอบถัดไปรับดาเมจลด\n',
+      speakHint: enemy.name + ' ตั้งท่าป้องกัน'
+    };
+  }
+
   let dmg = enemy.atk;
+  var logPrefix = enemy.name + ' โจมตีกลับ! ';
+  if (action === 'heavy') {
+    dmg = Math.floor(dmg * 1.35);
+    logPrefix = enemy.name + ' โจมตีหนัก! ';
+    if (Math.random() < 0.15) {
+      // พลาด
+      playSfx('miss');
+      return { text: logPrefix + 'แต่พลาด!\n', speakHint: enemy.name + ' โจมตีหนักพลาด' };
+    }
+  }
   if (ELEMENT_WEAKNESS[myPet.element] === enemy.element) {
     dmg = Math.floor(dmg * 1.4);
   }
@@ -528,15 +598,19 @@ function enemyCounterAttack() {
   myPet.hp = Math.max(0, myPet.hp - dmg);
   playSfx('hit');
   var extra = '';
-  // โอกาสติดพิษเมื่อศัตรูได้เปรียบธาตุ
   if (myPet.hp > 0 && ELEMENT_WEAKNESS[myPet.element] === enemy.element && Math.random() < 0.18) {
     battleState.myPoisonTurns = 3;
     extra = ' มอนเราติดพิษ!';
   }
+  // โอกาสสตันเราเมื่อศัตรูโจมตีหนัก
+  if (myPet.hp > 0 && action === 'heavy' && Math.random() < 0.12) {
+    battleState.myStunTurns = 1;
+    extra += ' มอนเราถูกสตัน!';
+  }
   if (typeof syncPetHpFromBattle === 'function') syncPetHpFromBattle();
   return {
-    text: enemy.name + " โจมตีกลับ! เสียหาย " + dmg + " (HP คุณเหลือ " + myPet.hp + "/" + myPet.maxHp + ")" + extra + "\n",
-    speakHint: enemy.name + " โจมตีกลับ เสียหาย " + dmg + " เลือดเหลือ " + myPet.hp
+    text: logPrefix + 'เสียหาย ' + dmg + ' (HP คุณเหลือ ' + myPet.hp + '/' + myPet.maxHp + ')' + extra + '\n',
+    speakHint: enemy.name + ' โจมตี เสียหาย ' + dmg + ' เลือดเหลือ ' + myPet.hp
   };
 }
 
@@ -609,11 +683,19 @@ function throwBallInBattle(type) {
     }
     if (typeof checkTrainingGoals === 'function') checkTrainingGoals(true);
     var rareNote = enemy.isRare ? ' ★หายาก★' : '';
-    var catchXp = 10 + Math.floor((enemy.level || 1) * 1.0) + (enemy.isRare ? 8 : 0);
+    var catchXp = 10 + Math.floor((enemy.level || 1) * 1.0) + (enemy.isRare ? 12 : 0);
     var pCatchText = (typeof gainPlayerXp === 'function') ? gainPlayerXp(catchXp, true) : '';
+    var rareBonus = '';
+    if (enemy.isRare && typeof grantRareCatchBonus === 'function') {
+      rareBonus = grantRareCatchBonus(enemy);
+    }
     finishBattleWithMessage(
-      "จับสำเร็จ! " + enemy.name + " Lv." + enemy.level + rareNote + " เข้าคลังแล้ว\n(จากโซน: " + enemy.zoneName + ")" + (pCatchText ? ("\n" + pCatchText.trim()) : ""),
-      (enemy.isRare ? 'จับมอนหายากสำเร็จ ' : 'จับสำเร็จ ') + enemy.name + " เลเวล " + enemy.level + " เข้าคลังแล้ว" + (pCatchText ? (' ' + pCatchText.trim()) : '')
+      "จับสำเร็จ! " + enemy.name + " Lv." + enemy.level + rareNote + " เข้าคลังแล้ว\n(จากโซน: " + enemy.zoneName + ")" +
+      (rareBonus ? ("\n" + rareBonus) : "") +
+      (pCatchText ? ("\n" + pCatchText.trim()) : ""),
+      (enemy.isRare ? 'จับมอนหายากสำเร็จ ' : 'จับสำเร็จ ') + enemy.name + " เลเวล " + enemy.level + " เข้าคลังแล้ว" +
+      (rareBonus ? (' ' + rareBonus) : '') +
+      (pCatchText ? (' ' + pCatchText.trim()) : '')
     );
       if (typeof tryAdvanceQuest === 'function') setTimeout(function() { tryAdvanceQuest(false); }, 3200);
     return;

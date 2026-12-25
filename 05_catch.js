@@ -26,12 +26,16 @@ function startSearch(fromRandom) {
     if (hasUnlock('rare_bonus')) rareChance += 0.05;
     if (hasUnlock('legend_hunter')) rareChance += 0.04;
   }
-  if (playerData && playerData.rareBoostSteps > 0) rareChance += 0.12;
+  if (playerData && playerData.rareBoostSteps > 0) rareChance += 0.15;
+  // โซนยากเจอหายากง่ายขึ้นเล็กน้อย
+  var zn = catchZone.name || '';
+  if (zn.indexOf('ภูเขา') >= 0 || zn.indexOf('ซาก') >= 0 || zn.indexOf('ทะเลทราย') >= 0) rareChance += 0.03;
+  if (zn.indexOf('น้ำแข็ง') >= 0 || zn.indexOf('หิมะ') >= 0) rareChance += 0.04;
   var isRare = Math.random() < rareChance;
   if (isRare) {
-    atk = Math.floor(atk * 1.25) + 4;
-    hp = Math.floor(hp * 1.3) + 8;
-    level = Math.min(level + 2, catchZone.levelMax + 3);
+    atk = Math.floor(atk * 1.35) + 6;
+    hp = Math.floor(hp * 1.4) + 12;
+    level = Math.min(level + 3, catchZone.levelMax + 4);
   }
 
   const enemy = {
@@ -57,13 +61,18 @@ function startSearch(fromRandom) {
 
   var rareTag = isRare ? ' ★หายาก★' : '';
   var intro =
+    (isRare ? '★★ มอนหายากปรากฏ! ★★\n' : '') +
     (fromRandom ? '!! สัตว์ป่าโผล่มา !!' : 'พบสัตว์ป่า') +
     '\n' + name + ' Lv.' + level + ' (' + element + ')' + rareTag + '!' +
     '\nATK ' + atk + ' | HP ' + hp +
+    (isRare ? '\n(จับได้จะได้โบนัสพิเศษ + ฉายา)' : '') +
     '\n\nรอสักครู่ หรือกด Enter เพื่อเลือกมอนทันที · Esc หนี';
   announce(intro, false);
   if (typeof speakOnly === 'function') {
-    speakOnly((isRare ? 'พบมอนหายาก! ' : '') + 'พบศัตรู ' + name + ' เลเวล ' + level + ' ธาตุ' + element + '. กด Enter เพื่อเลือกมอนทันที หรือรอสักครู่');
+    speakOnly((isRare ? 'พบมอนหายากพิเศษ! ' : '') + 'พบศัตรู ' + name + ' เลเวล ' + level + ' ธาตุ' + element + '. กด Enter เพื่อเลือกมอนทันที หรือรอสักครู่');
+  }
+  if (isRare && typeof progressDaily === 'function') {
+    progressDaily('rare', { amount: 1, silent: true });
   }
 
   if (window._encounterWaitTimer) {

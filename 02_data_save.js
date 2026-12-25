@@ -140,17 +140,17 @@ function todayKey() {
 }
 
 var DAILY_POOL = [
-  { id: 'catch_any', type: 'catch', target: 2, label: 'จับมอนป่า 2 ตัว', reward: { pokeball: 1, xp: 12 } },
-  { id: 'catch_grass', type: 'catch_zone', zone: 'ทุ่งหญ้า', target: 2, label: 'จับมอนโซนทุ่งหญ้า 2 ตัว', reward: { food_grass: 1, xp: 14 } },
-  { id: 'catch_forest', type: 'catch_zone', zone: 'ป่าลึก', target: 1, label: 'จับมอนโซนป่าลึก 1 ตัว', reward: { greatball: 1, xp: 16 } },
-  { id: 'catch_ocean', type: 'catch_zone', zone: 'มหาสมุทร', target: 1, label: 'จับมอนโซนมหาสมุทร 1 ตัว', reward: { food_water: 1, xp: 16 } },
-  { id: 'catch_mountain', type: 'catch_zone', zone: 'ภูเขาหิน', target: 1, label: 'จับมอนโซนภูเขาหิน 1 ตัว', reward: { food_rock: 1, xp: 16 } },
-  { id: 'arena_1', type: 'arena', target: 1, label: 'ชนะลานประลอง 1 ครั้ง', reward: { money: 40, xp: 14 } },
-  { id: 'arena_2', type: 'arena', target: 2, label: 'ชนะลานประลอง 2 ครั้ง', reward: { money: 70, xp: 18 } },
-  { id: 'walk_40', type: 'walk', target: 40, label: 'เดินให้ครบ 40 ก้าว', reward: { pokeball: 1, xp: 10 } },
-  { id: 'walk_80', type: 'walk', target: 80, label: 'เดินให้ครบ 80 ก้าว', reward: { food_fire: 1, xp: 14 } },
-  { id: 'win_3', type: 'win', target: 3, label: 'ชนะการต่อสู้ 3 ครั้ง', reward: { money: 50, xp: 16 } },
-  { id: 'rare_1', type: 'rare', target: 1, label: 'จับหรือพบมอนหายาก 1 ครั้ง', reward: { greatball: 1, xp: 20 } }
+  { id: 'catch_any', type: 'catch', target: 2, label: 'จับมอนป่า 2 ตัว', reward: { pokeball: 2, money: 30, xp: 18 } },
+  { id: 'catch_grass', type: 'catch_zone', zone: 'ทุ่งหญ้า', target: 2, label: 'จับมอนโซนทุ่งหญ้า 2 ตัว', reward: { food_grass: 2, money: 25, xp: 20 } },
+  { id: 'catch_forest', type: 'catch_zone', zone: 'ป่าลึก', target: 1, label: 'จับมอนโซนป่าลึก 1 ตัว', reward: { greatball: 1, money: 35, xp: 22 } },
+  { id: 'catch_ocean', type: 'catch_zone', zone: 'มหาสมุทร', target: 1, label: 'จับมอนโซนมหาสมุทร 1 ตัว', reward: { food_water: 2, money: 35, xp: 22 } },
+  { id: 'catch_mountain', type: 'catch_zone', zone: 'ภูเขาหิน', target: 1, label: 'จับมอนโซนภูเขาหิน 1 ตัว', reward: { food_rock: 2, money: 35, xp: 22 } },
+  { id: 'arena_1', type: 'arena', target: 1, label: 'ชนะลานประลอง 1 ครั้ง', reward: { money: 60, pokeball: 1, xp: 20 } },
+  { id: 'arena_2', type: 'arena', target: 2, label: 'ชนะลานประลอง 2 ครั้ง', reward: { money: 100, greatball: 1, xp: 28 } },
+  { id: 'walk_40', type: 'walk', target: 40, label: 'เดินให้ครบ 40 ก้าว', reward: { pokeball: 2, money: 20, xp: 14 } },
+  { id: 'walk_80', type: 'walk', target: 80, label: 'เดินให้ครบ 80 ก้าว', reward: { food_fire: 2, money: 40, xp: 20 } },
+  { id: 'win_3', type: 'win', target: 3, label: 'ชนะการต่อสู้ 3 ครั้ง', reward: { money: 80, pokeball: 1, xp: 24 } },
+  { id: 'rare_1', type: 'rare', target: 1, label: 'จับหรือพบมอนหายาก 1 ครั้ง', reward: { greatball: 2, money: 50, xp: 30 } }
 ];
 
 function shufflePick(arr, n) {
@@ -168,10 +168,31 @@ function ensureDailyQuests() {
   if (playerData.daily && playerData.daily.date === key && Array.isArray(playerData.daily.quests) && playerData.daily.quests.length) {
     return;
   }
+  // สตรีค: ถ้าวันก่อนเคลียร์ครบอย่างน้อย 1 เควส → ต่อเนื่อง
+  var prev = playerData.daily;
+  var streak = playerData.dailyStreak || 0;
+  if (prev && prev.date && prev.date !== key) {
+    var anyClaimed = false;
+    if (Array.isArray(prev.quests)) {
+      prev.quests.forEach(function(q) { if (q.claimed) anyClaimed = true; });
+    }
+    // เช็คว่า prev.date เป็นวันก่อนหน้าโดยประมาณ (ยอมรับต่อเนื่องถ้ามี claimed)
+    if (anyClaimed) streak = streak + 1;
+    else streak = 0;
+  }
+  playerData.dailyStreak = streak;
   var picks = shufflePick(DAILY_POOL, 3);
+  // โบนัสสตรีค: รางวัลเงิน/XP เพิ่มตามสตรีค (สูงสุด +50%)
+  var streakMult = 1 + Math.min(0.5, (streak || 0) * 0.05);
   playerData.daily = {
     date: key,
     quests: picks.map(function(q) {
+      var reward = {};
+      var src = q.reward || {};
+      Object.keys(src).forEach(function(k) {
+        if (k === 'xp' || k === 'money') reward[k] = Math.floor(src[k] * streakMult);
+        else reward[k] = src[k];
+      });
       return {
         id: q.id,
         type: q.type,
@@ -181,11 +202,12 @@ function ensureDailyQuests() {
         progress: 0,
         done: false,
         claimed: false,
-        reward: q.reward
+        reward: reward
       };
     })
   };
   playerData.walkStepsToday = 0;
+  ensureWeeklyChallenge();
   if (typeof saveGame === 'function') saveGame();
 }
 
@@ -193,11 +215,28 @@ function getDailyStatusText() {
   ensureDailyQuests();
   var d = playerData.daily;
   if (!d || !d.quests) return 'ยังไม่มีเควสรายวัน';
+  var streak = playerData.dailyStreak || 0;
   var lines = ['เควสรายวัน (' + d.date + ')'];
+  if (streak > 0) lines.push('สตรีคเล่นต่อเนื่อง: ' + streak + ' วัน (รางวัลเงิน/XP โบนัส)');
   d.quests.forEach(function(q, i) {
-    var st = q.claimed ? 'รับรางวัลแล้ว' : (q.done ? 'สำเร็จ รอรับรางวัล' : (q.progress + '/' + q.target));
-    lines.push((i + 1) + '. ' + q.label + ' — ' + st);
+    var st = q.claimed ? 'รับรางวัลแล้ว' : (q.done ? 'สำเร็จ! กดรับรางวัล' : ('ความคืบหน้า ' + q.progress + '/' + q.target));
+    var rw = q.reward || {};
+    var rwParts = [];
+    if (rw.money) rwParts.push(rw.money + 'G');
+    if (rw.pokeball) rwParts.push('บอล×' + rw.pokeball);
+    if (rw.greatball) rwParts.push('เกรท×' + rw.greatball);
+    if (rw.xp) rwParts.push('XP+' + rw.xp);
+    if (rw.food_fire) rwParts.push('อาหารไฟ×' + rw.food_fire);
+    if (rw.food_water) rwParts.push('อาหารน้ำ×' + rw.food_water);
+    if (rw.food_grass) rwParts.push('อาหารพืช×' + rw.food_grass);
+    if (rw.food_rock) rwParts.push('อาหารหิน×' + rw.food_rock);
+    var rwText = rwParts.length ? (' [' + rwParts.join(' ') + ']') : '';
+    lines.push((i + 1) + '. ' + q.label + ' — ' + st + rwText);
   });
+  if (typeof getWeeklyStatusText === 'function') {
+    lines.push('');
+    lines.push(getWeeklyStatusText());
+  }
   return lines.join('\n');
 }
 
@@ -206,6 +245,7 @@ function progressDaily(type, meta) {
   if (!playerData.daily || !playerData.daily.quests) return;
   meta = meta || {};
   var changed = false;
+  var justDone = [];
   playerData.daily.quests.forEach(function(q) {
     if (q.done || q.claimed) return;
     var ok = false;
@@ -217,10 +257,18 @@ function progressDaily(type, meta) {
     if (type === 'rare' && q.type === 'rare') ok = true;
     if (!ok) return;
     q.progress = Math.min(q.target, (q.progress || 0) + (meta.amount || 1));
-    if (q.progress >= q.target) q.done = true;
+    if (q.progress >= q.target) {
+      q.done = true;
+      justDone.push(q.label);
+    }
     changed = true;
   });
+  // ความท้าทายรายสัปดาห์
+  if (typeof progressWeekly === 'function') progressWeekly(type, meta);
   if (changed && typeof saveGame === 'function') saveGame();
+  if (justDone.length && typeof speakOnly === 'function' && !meta.silent) {
+    speakOnly('เควสรายวันสำเร็จ: ' + justDone.join(', ') + '. ไปศูนย์ข้อมูลเพื่อรับรางวัล');
+  }
 }
 
 function claimDailyQuest(index) {
@@ -373,55 +421,250 @@ function getTrainingGoalsText() {
     '3. จับมอนหายากอย่างน้อย 1 ตัว — ' + (g.rareCatch ? 'สำเร็จ' : 'ยัง');
 }
 
-// ===== เหตุการณ์สุ่มตอนเดิน =====
+// ===== เหตุการณ์สุ่มตอนเดิน (ขยาย) =====
 function triggerWalkEvent() {
-  // 4 แบบ
   var roll = Math.random();
-  if (roll < 0.28) {
-    // หีบของ
-    var money = 15 + Math.floor(Math.random() * 40);
+  var inv = playerData.inventory || (playerData.inventory = {});
+
+  // 0–0.22: หีบของฟรี
+  if (roll < 0.22) {
+    var money = 20 + Math.floor(Math.random() * 55);
     playerData.money = (playerData.money || 0) + money;
-    var extra = '';
-    if (Math.random() < 0.35) {
-      playerData.inventory.pokeball = (playerData.inventory.pokeball || 0) + 1;
-      extra = ' และ Pokeball 1 ลูก';
+    var extras = [];
+    var r2 = Math.random();
+    if (r2 < 0.30) { inv.pokeball = (inv.pokeball || 0) + 1; extras.push('Pokeball ×1'); }
+    else if (r2 < 0.45) { inv.greatball = (inv.greatball || 0) + 1; extras.push('Great Ball ×1'); }
+    else if (r2 < 0.60) {
+      var foods = ['food_fire','food_water','food_grass','food_rock','food_electric'];
+      var fk = foods[Math.floor(Math.random() * foods.length)];
+      inv[fk] = (inv[fk] || 0) + 1;
+      extras.push('อาหารธาตุ ×1');
+    } else if (r2 < 0.68) {
+      inv.evo_stone = (inv.evo_stone || 0) + 1;
+      extras.push('หินวิวัฒนาการ ×1');
     }
     if (typeof saveGame === 'function') saveGame();
     if (typeof updateStatusBar === 'function') updateStatusBar();
     if (typeof playSfx === 'function') playSfx('buy');
-    return { text: 'พบหีบของเก่า! ได้ ' + money + ' G' + extra, speak: 'พบหีบของ ได้ ' + money + ' เหรียญ' + extra };
+    var extra = extras.length ? (' และ ' + extras.join(', ')) : '';
+    return { text: 'พบหีบของเก่า! ได้ ' + money + ' G' + extra, speak: 'พบหีบของ ได้ ' + money + ' เหรียญ' + (extras.length ? ' และของรางวัล' : '') };
   }
-  if (roll < 0.52) {
-    // นักเดินทาง
+
+  // 0.22–0.42: นักเดินทาง / เควสสั้น
+  if (roll < 0.42) {
     var gift = Math.random();
-    if (gift < 0.4) {
-      playerData.inventory.food_grass = (playerData.inventory.food_grass || 0) + 1;
+    if (gift < 0.35) {
+      var foods2 = ['food_fire','food_water','food_grass','food_rock','food_electric'];
+      var fk2 = foods2[Math.floor(Math.random() * foods2.length)];
+      inv[fk2] = (inv[fk2] || 0) + 1;
       if (typeof saveGame === 'function') saveGame();
       if (typeof updateStatusBar === 'function') updateStatusBar();
-      return { text: 'พบนักเดินทาง! เขาแยกอาหารธาตุพืชให้ 1 ชิ้น', speak: 'พบนักเดินทาง ได้อาหารพืช' };
+      if (typeof playSfx === 'function') playSfx('feed');
+      return { text: 'พบนักเดินทาง! เขาแบ่งอาหารธาตุให้ 1 ชิ้น', speak: 'พบนักเดินทาง ได้อาหารธาตุ' };
+    }
+    if (gift < 0.55) {
+      playerData.money = (playerData.money || 0) + 30;
+      if (typeof saveGame === 'function') saveGame();
+      if (typeof updateStatusBar === 'function') updateStatusBar();
+      return { text: 'นักเดินทางขอบใจที่ทักทาย มอบ 30 G', speak: 'นักเดินทางมอบ 30 เหรียญ' };
     }
     if (gift < 0.75) {
-      var tip = 'นักเดินทางกระซิบ: ลองไปโซน' + (['ทุ่งหญ้า','ป่าลึก','มหาสมุทร','ภูเขาหิน','ป่าชายแดน'][Math.floor(Math.random()*5)]) + ' ล่ามอนเพิ่มสมุดมอน';
+      var zones = ['ทุ่งหญ้า','ป่าลึก','มหาสมุทร','ภูเขาหิน','ป่าชายแดน','ทะเลทรายทอง','ซากอารยธรรม'];
+      var tip = 'นักเดินทางกระซิบ: ลองไปโซน' + zones[Math.floor(Math.random()*zones.length)] + ' — มีมอนน่าสนใจ';
       return { text: tip, speak: tip };
     }
-    progressDaily('win', { amount: 0 }); // no-op
-    playerData.money = (playerData.money || 0) + 25;
+    // เควสสั้นจากนักเดินทาง: เดินอีก N ก้าวแล้วได้รางวัล (เก็บใน playerData.walkQuest)
+    var need = 12 + Math.floor(Math.random() * 16); // 12–27
+    var rewardMoney = 40 + Math.floor(Math.random() * 40);
+    playerData.walkQuest = { remain: need, rewardMoney: rewardMoney, label: 'ส่งข่าวให้นักเดินทาง' };
     if (typeof saveGame === 'function') saveGame();
-    if (typeof updateStatusBar === 'function') updateStatusBar();
-    return { text: 'นักเดินทางขอบใจที่ทักทาย มอบ 25 G', speak: 'นักเดินทางมอบ 25 เหรียญ' };
+    if (typeof playSfx === 'function') playSfx('chat');
+    return {
+      text: 'นักเดินทางขอความช่วยเหลือ: เดินสำรวจอีก ' + need + ' ก้าว แล้วจะได้รางวัล ' + rewardMoney + ' G',
+      speak: 'เควสสั้น เดินอีก ' + need + ' ก้าว ได้รางวัล ' + rewardMoney + ' เหรียญ'
+    };
   }
-  if (roll < 0.76) {
-    // มอนหายากช่วงสั้น
-    playerData.rareBoostSteps = 25;
+
+  // 0.42–0.62: ร่องรอยมอนหายาก
+  if (roll < 0.62) {
+    playerData.rareBoostSteps = 30;
     if (typeof saveGame === 'function') saveGame();
     if (typeof playSfx === 'function') playSfx('encounter');
-    return { text: 'สัมผัสได้ถึงร่องรอยมอนหายาก! 25 ก้าวถัดไป โอกาสเจอหายากสูงขึ้น', speak: 'ช่วงมอนหายาก 25 ก้าว' };
+    return { text: '★ สัมผัสร่องรอยมอนหายาก! 30 ก้าวถัดไป โอกาสเจอหายากสูงขึ้นชัดเจน', speak: 'ช่วงมอนหายาก 30 ก้าว โอกาสสูงขึ้น' };
   }
-  // พ่อค้าลดราคา
-  playerData.merchantDiscountSteps = 40;
+
+  // 0.62–0.80: พ่อค้าลดราคา
+  if (roll < 0.80) {
+    playerData.merchantDiscountSteps = 50;
+    if (typeof saveGame === 'function') saveGame();
+    if (typeof playSfx === 'function') playSfx('shop_open');
+    return { text: 'พบพ่อค้าระหว่างทาง! 50 ก้าวถัดไป ร้านค้าลดเพิ่ม 15%', speak: 'พ่อค้าลดราคา 50 ก้าว' };
+  }
+
+  // 0.80–1.0: พักฟื้น / หินเล็ก / บัฟเกราะชั่วคราว
+  var endRoll = Math.random();
+  if (endRoll < 0.4) {
+    var healed = 0;
+    if (typeof petInventory !== 'undefined') {
+      petInventory.forEach(function(pet) {
+        if (!pet) return;
+        var maxHp = pet.maxHp || pet.hp;
+        if (pet.hp < maxHp) {
+          pet.hp = Math.min(maxHp, pet.hp + Math.floor(maxHp * 0.25) + 5);
+          healed++;
+        }
+      });
+    }
+    if (typeof saveGame === 'function') saveGame();
+    if (typeof playSfx === 'function') playSfx('feed');
+    return { text: healed ? ('พบน้ำพุธรรมชาติ! มอนฟื้นแรง ' + healed + ' ตัว') : 'พบน้ำพุธรรมชาติ แต่มอนแข็งแรงดีอยู่แล้ว', speak: healed ? 'น้ำพุ ฟื้นมอน ' + healed + ' ตัว' : 'น้ำพุ แต่มอนเต็มแรงแล้ว' };
+  }
+  if (endRoll < 0.7) {
+    inv.pokeball = (inv.pokeball || 0) + 1;
+    playerData.money = (playerData.money || 0) + 15;
+    if (typeof saveGame === 'function') saveGame();
+    if (typeof updateStatusBar === 'function') updateStatusBar();
+    return { text: 'เก็บของหล่นได้ Pokeball 1 ลูก และ 15 G', speak: 'เก็บของได้ โปเกบอลและเงิน' };
+  }
+  if (typeof gainPlayerXp === 'function') gainPlayerXp(8, true);
   if (typeof saveGame === 'function') saveGame();
-  if (typeof playSfx === 'function') playSfx('shop_open');
-  return { text: 'พบพ่อค้าระหว่างทาง! 40 ก้าวถัดไป ร้านค้าลดเพิ่ม 15%', speak: 'พ่อค้าลดราคา 40 ก้าว' };
+  return { text: 'ได้แรงบันดาลใจจากการเดินทาง! XP ผู้เล่น +8', speak: 'ได้ประสบการณ์จากเดินทาง' };
+}
+
+/** เรียกทุกก้าว — เคลียร์เควสสั้นนักเดินทาง */
+function tickWalkQuest() {
+  if (!playerData || !playerData.walkQuest) return null;
+  var wq = playerData.walkQuest;
+  wq.remain = (wq.remain || 0) - 1;
+  if (wq.remain > 0) {
+    if (typeof saveGame === 'function') saveGame();
+    return null;
+  }
+  var money = wq.rewardMoney || 50;
+  playerData.money = (playerData.money || 0) + money;
+  var label = wq.label || 'เควสสั้น';
+  playerData.walkQuest = null;
+  if (typeof saveGame === 'function') saveGame();
+  if (typeof updateStatusBar === 'function') updateStatusBar();
+  if (typeof playSfx === 'function') playSfx('win');
+  return { text: 'สำเร็จเควสสั้น: ' + label + '! ได้ ' + money + ' G', speak: 'สำเร็จเควสสั้น ได้ ' + money + ' เหรียญ' };
+}
+
+// ===== ความท้าทายรายสัปดาห์ =====
+function weekKey() {
+  var d = new Date();
+  // ISO week-ish: year + week number
+  var onejan = new Date(d.getFullYear(), 0, 1);
+  var week = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
+  return d.getFullYear() + '-W' + week;
+}
+
+var WEEKLY_POOL = [
+  { id: 'w_catch', type: 'catch', target: 8, label: 'จับมอน 8 ตัวในสัปดาห์นี้', reward: { money: 200, greatball: 2, xp: 40 } },
+  { id: 'w_arena', type: 'arena', target: 5, label: 'ชนะลาน 5 ครั้งในสัปดาห์นี้', reward: { money: 250, evo_stone: 1, xp: 45 } },
+  { id: 'w_rare', type: 'rare', target: 2, label: 'พบ/จับมอนหายาก 2 ครั้ง', reward: { money: 300, ultraball: 1, xp: 50 } },
+  { id: 'w_win', type: 'win', target: 12, label: 'ชนะการต่อสู้ 12 ครั้ง', reward: { money: 220, pokeball: 3, xp: 40 } },
+  { id: 'w_walk', type: 'walk', target: 200, label: 'เดิน 200 ก้าวในสัปดาห์นี้', reward: { money: 180, food_fire: 2, xp: 35 } }
+];
+
+function ensureWeeklyChallenge() {
+  if (!playerData) return;
+  var key = weekKey();
+  if (playerData.weekly && playerData.weekly.key === key && playerData.weekly.quest) return;
+  var pick = WEEKLY_POOL[Math.floor(Math.random() * WEEKLY_POOL.length)];
+  playerData.weekly = {
+    key: key,
+    quest: {
+      id: pick.id,
+      type: pick.type,
+      target: pick.target,
+      label: pick.label,
+      progress: 0,
+      done: false,
+      claimed: false,
+      reward: pick.reward
+    }
+  };
+  if (typeof saveGame === 'function') saveGame();
+}
+
+function progressWeekly(type, meta) {
+  ensureWeeklyChallenge();
+  if (!playerData.weekly || !playerData.weekly.quest) return;
+  var q = playerData.weekly.quest;
+  if (q.done || q.claimed) return;
+  if (q.type !== type) return;
+  q.progress = Math.min(q.target, (q.progress || 0) + ((meta && meta.amount) || 1));
+  if (q.progress >= q.target) {
+    q.done = true;
+    if (typeof speakOnly === 'function' && !(meta && meta.silent)) {
+      speakOnly('ความท้าทายรายสัปดาห์สำเร็จ! ไปศูนย์ข้อมูลเพื่อรับรางวัล');
+    }
+  }
+  if (typeof saveGame === 'function') saveGame();
+}
+
+function claimWeeklyReward() {
+  ensureWeeklyChallenge();
+  var q = playerData.weekly && playerData.weekly.quest;
+  if (!q) return 'ยังไม่มีความท้าทายรายสัปดาห์';
+  if (!q.done) return 'ยังไม่สำเร็จ: ' + q.progress + '/' + q.target;
+  if (q.claimed) return 'รับรางวัลรายสัปดาห์ไปแล้ว';
+  q.claimed = true;
+  var r = q.reward || {};
+  var parts = ['รับรางวัลรายสัปดาห์: ' + q.label];
+  if (r.money) { playerData.money = (playerData.money || 0) + r.money; parts.push('+' + r.money + ' G'); }
+  if (r.pokeball) { playerData.inventory.pokeball = (playerData.inventory.pokeball || 0) + r.pokeball; parts.push('Pokeball +' + r.pokeball); }
+  if (r.greatball) { playerData.inventory.greatball = (playerData.inventory.greatball || 0) + r.greatball; parts.push('Great Ball +' + r.greatball); }
+  if (r.ultraball) { playerData.inventory.ultraball = (playerData.inventory.ultraball || 0) + r.ultraball; parts.push('Ultra Ball +' + r.ultraball); }
+  if (r.evo_stone) { playerData.inventory.evo_stone = (playerData.inventory.evo_stone || 0) + r.evo_stone; parts.push('หิน +' + r.evo_stone); }
+  if (r.food_fire) { playerData.inventory.food_fire = (playerData.inventory.food_fire || 0) + r.food_fire; parts.push('อาหารไฟ +' + r.food_fire); }
+  if (r.xp && typeof gainPlayerXp === 'function') {
+    var xt = gainPlayerXp(r.xp, true);
+    parts.push('XP +' + r.xp + (xt || ''));
+  }
+  if (!playerData.titles) playerData.titles = [];
+  var wt = 'นักท้าทายรายสัปดาห์';
+  if (playerData.titles.indexOf(wt) < 0) playerData.titles.push(wt);
+  if (typeof saveGame === 'function') saveGame();
+  if (typeof updateStatusBar === 'function') updateStatusBar();
+  if (typeof playSfx === 'function') playSfx('win');
+  return parts.join('. ');
+}
+
+function getWeeklyStatusText() {
+  ensureWeeklyChallenge();
+  var q = playerData.weekly && playerData.weekly.quest;
+  if (!q) return 'ความท้าทายรายสัปดาห์: ยังไม่มี';
+  var st = q.claimed ? 'รับรางวัลแล้ว' : (q.done ? 'สำเร็จ! กดรับรางวัล' : (q.progress + '/' + q.target));
+  return 'ความท้าทายรายสัปดาห์: ' + q.label + ' — ' + st;
+}
+
+/** รางวัลพิเศษตอนจับมอนหายาก */
+function grantRareCatchBonus(enemy) {
+  if (!enemy || !enemy.isRare || !playerData) return '';
+  var inv = playerData.inventory || (playerData.inventory = {});
+  var parts = [];
+  var bonusMoney = 40 + Math.floor((enemy.level || 1) * 3);
+  playerData.money = (playerData.money || 0) + bonusMoney;
+  parts.push('โบนัสหายาก +' + bonusMoney + ' G');
+  if (Math.random() < 0.45) {
+    inv.greatball = (inv.greatball || 0) + 1;
+    parts.push('Great Ball ×1');
+  } else if (Math.random() < 0.25) {
+    inv.evo_stone = (inv.evo_stone || 0) + 1;
+    parts.push('หิน ×1');
+  }
+  if (!playerData.titles) playerData.titles = [];
+  var rareTitles = ['นักล่าเงา', 'จอมล่าหายาก', 'ผู้พบตำนาน'];
+  var t = rareTitles[Math.min(2, Math.floor((playerData.catchCount || 0) / 15))];
+  if (playerData.titles.indexOf(t) < 0) {
+    playerData.titles.push(t);
+    parts.push('ฉายาใหม่: ' + t);
+  }
+  if (typeof saveGame === 'function') saveGame();
+  if (typeof updateStatusBar === 'function') updateStatusBar();
+  return parts.join('. ');
 }
 
 // ===== ลานประลองสาย =====
@@ -512,7 +755,11 @@ function loadGame() {
     if (!playerData.goals || typeof playerData.goals !== 'object') {
       playerData.goals = { stage3: false, fiveElements: false, rareCatch: false };
     }
+    if (typeof playerData.dailyStreak !== 'number') playerData.dailyStreak = 0;
+    if (!playerData.weekly) playerData.weekly = null;
+    if (playerData.walkQuest && typeof playerData.walkQuest.remain !== 'number') playerData.walkQuest = null;
     ensureDailyQuests();
+    if (typeof ensureWeeklyChallenge === 'function') ensureWeeklyChallenge();
     // บันทึก starter เป็น seen/caught
     petInventory.forEach(function(p) {
       if (p && p.name) {

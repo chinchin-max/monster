@@ -40,28 +40,7 @@
 
     // ทดสอบเสียงตามช่องที่เพิ่งปรับ — ให้ผู้ใช้ได้ยินผลทันที
     if (kind === 'bgm') {
-      // iPhone: ต้อง set volume ซ้ำหลายรอบตอนกำลังเล่น
-      if (typeof bgm !== 'undefined' && bgm) {
-        if (typeof forceElementVolume === 'function') forceElementVolume(bgm, val);
-        else try { bgm.volume = val; } catch (e) {}
-      }
-      if (val <= 0.001) {
-        try { if (typeof bgm !== 'undefined' && bgm) bgm.pause(); } catch (e) {}
-      } else if (typeof startBGM === 'function') {
-        startBGM();
-      }
-      setTimeout(function() {
-        if (typeof bgm !== 'undefined' && bgm && typeof audioSettings !== 'undefined') {
-          var v = audioSettings.bgm;
-          if (typeof forceElementVolume === 'function') forceElementVolume(bgm, v);
-          else try { bgm.volume = v; } catch (e) {}
-        }
-      }, 80);
-      setTimeout(function() {
-        if (typeof bgm !== 'undefined' && bgm && typeof audioSettings !== 'undefined') {
-          try { bgm.volume = audioSettings.bgm; } catch (e) {}
-        }
-      }, 200);
+      if (typeof startBGM === 'function') startBGM();
       if (val > 0.001 && typeof playSfx === 'function') playSfx('menu');
     } else if (kind === 'ambient') {
       try {
@@ -71,13 +50,11 @@
             try { if (sounds.forest) sounds.forest.pause(); } catch (e) {}
           } else {
             sounds.ocean.dataset.channel = 'ambient';
-            if (typeof forceElementVolume === 'function') forceElementVolume(sounds.ocean, val);
-            else sounds.ocean.volume = (typeof clampVolume === 'function') ? clampVolume(val) : val;
+            sounds.ocean.volume = (typeof clampVolume === 'function') ? clampVolume(val) : val;
             var op = sounds.ocean.play();
             if (op && op.catch) op.catch(function() {});
             setTimeout(function() {
               try {
-                if (typeof forceElementVolume === 'function') forceElementVolume(sounds.ocean, val);
                 if (typeof getZoneName === 'function' && typeof r === 'number' && typeof c === 'number') {
                   var z = getZoneName(r, c) || '';
                   if (z.indexOf('มหาสมุทร') < 0 && z.indexOf('น้ำแข็ง') < 0 && z.indexOf('หิมะ') < 0) {

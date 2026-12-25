@@ -31,6 +31,14 @@ function move(dr, dc) {
       if (playerData.rareBoostSteps > 0) playerData.rareBoostSteps--;
       if (playerData.merchantDiscountSteps > 0) playerData.merchantDiscountSteps--;
       if (typeof progressDaily === 'function') progressDaily('walk', { amount: 1 });
+      // เควสสั้นจากนักเดินทาง
+      if (typeof tickWalkQuest === 'function') {
+        var wqMsg = tickWalkQuest();
+        if (wqMsg) {
+          // แสดงหลังก้าวนี้ (announce ทับได้ใน flow ด้านล่าง — เก็บไว้พูด)
+          window._pendingWalkQuestMsg = wqMsg;
+        }
+      }
     }
     const zone = getZoneName(r, c);
     var inCity = zone.indexOf('เมืองหลวง') >= 0;
@@ -128,10 +136,16 @@ function move(dr, dc) {
       return;
     }
 
+    if (window._pendingWalkQuestMsg) {
+      var wqm = window._pendingWalkQuestMsg;
+      window._pendingWalkQuestMsg = null;
+      announce(wqm.text + '\nโซน: ' + zone, false);
+      if (typeof speakOnly === 'function') speakOnly(wqm.speak || wqm.text);
+      return;
+    }
     if (isCityGate(r, c)) {
       announce("คุณกำลังผ่านประตูเมืองหลวง | โซน: " + zone);
     } else if (!inCity && Math.random() < 0.04) {
-      // บางครั้งบอกทิศกลับเมืองเมื่ออยู่นอกเมือง
       var next = nextStepToward(r, c, 49, 49);
       announce("โซน: " + zone + "\nทิศกลับเมืองหลวง: " + next.label + " (เหลือประมาณ " + next.dist + " ก้าว)");
     } else {

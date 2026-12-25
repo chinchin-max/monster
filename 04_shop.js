@@ -221,8 +221,17 @@ function buildInfoCenterOptions() {
     dailyTotal = playerData.daily.quests.length;
     playerData.daily.quests.forEach(function(q) { if (q.done || q.claimed) dailyDone++; });
   }
+  var weeklyLabel = 'ความท้าทายรายสัปดาห์';
+  if (typeof ensureWeeklyChallenge === 'function') ensureWeeklyChallenge();
+  if (playerData.weekly && playerData.weekly.quest) {
+    var wq = playerData.weekly.quest;
+    if (wq.claimed) weeklyLabel = 'รายสัปดาห์ (รับแล้ว)';
+    else if (wq.done) weeklyLabel = 'รายสัปดาห์ (สำเร็จ! กดรับ)';
+    else weeklyLabel = 'รายสัปดาห์ (' + (wq.progress||0) + '/' + wq.target + ')';
+  }
   menuOptions = [
-    { id: 'daily', label: 'เควสรายวัน (' + dailyDone + '/' + dailyTotal + ')', speak: 'เควสรายวัน' },
+    { id: 'daily', label: 'เควสรายวัน (' + dailyDone + '/' + dailyTotal + ')' + ((playerData.dailyStreak||0) ? ' สตรีค'+playerData.dailyStreak : ''), speak: 'เควสรายวัน' },
+    { id: 'weekly', label: weeklyLabel, speak: 'ความท้าทายรายสัปดาห์' },
     { id: 'quest', label: questLabel, speak: questLabel },
     { id: 'dex', label: 'สมุดมอน (พบ ' + (typeof countDex==='function'?countDex('seen'):0) + ' จับ ' + (typeof countDex==='function'?countDex('caught'):0) + ')', speak: 'สมุดมอน' },
     { id: 'dex_reward', label: 'รางวัลสมุดมอน / ฉายา', speak: 'รางวัลสมุดมอนและฉายา' },
@@ -265,7 +274,6 @@ function handleInfoCenterConfirm() {
     return;
   }
   if (opt.id === 'daily') {
-    // ถ้ามีเควสสำเร็จยังไม่รับ → รับอันแรก, ไม่ก็แสดงสถานะ
     ensureDailyQuests();
     var claimedMsg = null;
     if (playerData.daily && playerData.daily.quests) {
@@ -280,6 +288,18 @@ function handleInfoCenterConfirm() {
     var dailyText = (claimedMsg ? claimedMsg + '\n\n' : '') + getDailyStatusText();
     if (typeof announce === 'function') announce(dailyText, false);
     if (typeof speakOnly === 'function') speakOnly(dailyText.replace(/\n+/g, '. '));
+    buildInfoCenterOptions();
+    renderInfoCenterMenu(false);
+    return;
+  }
+  if (opt.id === 'weekly') {
+    var wmsg = null;
+    if (playerData.weekly && playerData.weekly.quest && playerData.weekly.quest.done && !playerData.weekly.quest.claimed) {
+      wmsg = typeof claimWeeklyReward === 'function' ? claimWeeklyReward() : null;
+    }
+    var wtext = (wmsg ? wmsg + '\n\n' : '') + (typeof getWeeklyStatusText === 'function' ? getWeeklyStatusText() : '');
+    if (typeof announce === 'function') announce(wtext, false);
+    if (typeof speakOnly === 'function') speakOnly(wtext.replace(/\n+/g, '. '));
     buildInfoCenterOptions();
     renderInfoCenterMenu(false);
     return;

@@ -178,7 +178,6 @@ function nextVolume(v) {
 
 function stepChannelVolume(channel, deltaStep) {
   if (AUDIO_CHANNELS.indexOf(channel) === -1) return audioSettings;
-  // ปรับทีละ 1% (0.01) ทั้ง BGM / SFX / Ambient
   var dir = (deltaStep == null || deltaStep === 0) ? 1 : (deltaStep > 0 ? 1 : -1);
   var cur = clampVolume(audioSettings[channel]);
   var pct = Math.round(cur * 100);
@@ -204,7 +203,6 @@ function setAllAudioVolume(value) {
   return audioSettings;
 }
 
-/** บังคับ volume บน element หลายรอบ — สำคัญมากบน iOS ที่มักไม่ยอมเปลี่ยนตอนกำลังเล่น */
 function forceElementVolume(el, vol) {
   if (!el) return;
   var v = clampVolume(vol);
@@ -217,7 +215,6 @@ function forceElementVolume(el, vol) {
 }
 
 function applyAudioSettings() {
-  // บังคับใส่ volume ให้ทุก element ตามช่อง — เรียกทุกครั้งที่ปรับ (มือถือต้อง set ซ้ำ)
   try {
     if (bgm) {
       bgm.dataset.channel = 'bgm';

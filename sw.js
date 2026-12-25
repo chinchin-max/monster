@@ -1,5 +1,5 @@
 /* Monster Quest offline service worker */
-const CACHE = 'mq-v3';
+const CACHE = 'mq-v4';
 const ASSETS = [
   './',
   './index.html',

@@ -443,37 +443,28 @@ function startBGM() {
     if (!bgm) return;
     bgm.loop = true;
     try { bgm.dataset.channel = 'bgm'; } catch (e) {}
-    var targetVol = 0.4;
+    // บังคับ volume จาก settings ทุกครั้ง (มือถือมักไม่จำค่าเก่า)
     if (typeof audioSettings !== 'undefined' && typeof clampVolume === 'function') {
-      targetVol = clampVolume(audioSettings.bgm);
+      bgm.volume = clampVolume(audioSettings.bgm);
     } else if (typeof audioSettings !== 'undefined') {
-      targetVol = Math.max(0, Math.min(1, Number(audioSettings.bgm) || 0.4));
+      bgm.volume = Math.max(0, Math.min(1, Number(audioSettings.bgm) || 0.4));
+    } else if (bgm.volume > 0.45) {
+      bgm.volume = 0.4;
     }
-    if (typeof forceElementVolume === 'function') {
-      forceElementVolume(bgm, targetVol);
-    } else {
-      try { bgm.volume = targetVol; } catch (e) {}
-    }
-    if (targetVol <= 0.001) {
+    // ถ้าตั้งเป็น 0 ให้ pause เลย จะได้เงียบชัดบนมือถือ
+    if (bgm.volume <= 0.001) {
       try { bgm.pause(); } catch (e) {}
       bgmStarted = false;
       return;
     }
     var p = bgm.play();
     if (p && typeof p.then === 'function') {
-      p.then(function() {
-        bgmStarted = true;
-        // iOS: volume มักเพี้ยนหลัง play() — บังคับซ้ำหลังเริ่มเล่นจริง
-        var v2 = (typeof audioSettings !== 'undefined' && typeof clampVolume === 'function')
-          ? clampVolume(audioSettings.bgm) : targetVol;
-        if (typeof forceElementVolume === 'function') forceElementVolume(bgm, v2);
-        else try { bgm.volume = v2; } catch (e) {}
-      }).catch(function() {
+      p.then(function() { bgmStarted = true; }).catch(function() {
+        // เบราว์เซอร์ยังบล็อกเสียง — รอ gesture ถัดไป
         bgmStarted = false;
       });
     } else {
       bgmStarted = true;
-      if (typeof forceElementVolume === 'function') forceElementVolume(bgm, targetVol);
     }
   } catch (e) {
     bgmStarted = false;
@@ -484,16 +475,6 @@ function startBGM() {
 function ensureBGM() {
   try {
     if (!bgm) return;
-    if (typeof audioSettings !== 'undefined' && typeof clampVolume === 'function') {
-      var v = clampVolume(audioSettings.bgm);
-      if (typeof forceElementVolume === 'function') forceElementVolume(bgm, v);
-      else try { bgm.volume = v; } catch (e) {}
-      if (v <= 0.001) {
-        try { bgm.pause(); } catch (e) {}
-        bgmStarted = false;
-        return;
-      }
-    }
     if (bgm.paused || bgm.ended) {
       bgmStarted = false;
       startBGM();
