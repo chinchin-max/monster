@@ -75,12 +75,17 @@ function move(dr, dc) {
     }
     lastWasInCity = inCity;
 
+    // เสียงก้าวตามโซน
     let soundType = 'dirt';
-    if (zone.includes("ป่าลึก") || zone.includes("ทุ่งหญ้า") || zone.includes("ป่าชายแดน")) soundType = 'grass';
-    else if (zone.includes("เมืองหลวง")) soundType = 'stone';
+    if (zone.includes("เมืองหลวง")) soundType = 'stone';
+    else if (zone.includes("ทุ่งหญ้า")) soundType = 'grass';
+    else if (zone.includes("ป่าลึก") || zone.includes("ป่าชายแดน")) soundType = 'longgrass';
     else if (zone.includes("ภูเขาหิน")) soundType = 'mountain';
-    else if (zone.includes("มหาสมุทร") || zone.includes("ถ้ำน้ำแข็ง") || zone.includes("ยอดเขาหิมะ")) soundType = 'water';
-    else if (zone.includes("ทะเลทราย") || zone.includes("ซากอารยธรรม")) soundType = 'mountain';
+    else if (zone.includes("มหาสมุทร")) soundType = 'water';
+    else if (zone.includes("ถ้ำน้ำแข็ง")) soundType = 'iceCave';
+    else if (zone.includes("ยอดเขาหิมะ")) soundType = 'ice';
+    else if (zone.includes("ทะเลทราย")) soundType = 'sand';
+    else if (zone.includes("ซากอารยธรรม")) soundType = 'dirt';
 
     playStepSound(soundType);
     updateAmbientSound(zone);

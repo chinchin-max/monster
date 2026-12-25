@@ -1,0 +1,11 @@
+โซน,Step key,ไฟล์ step,Ambient key,ไฟล์ ambient
+เมืองหลวง,stone,"step_stone1.wav / step_stone2.wav",city,city_ambient.wav
+ทุ่งหญ้า,grass,"step_grass1.wav / step_grass2.wav / step_grass3.wav",forest,forest_ambient.wav
+ป่าลึก,longgrass,step_longgrass1-6.wav,forest,forest_ambient.wav
+ป่าชายแดน,longgrass,step_longgrass1-6.wav,forest,forest_ambient.wav
+ภูเขาหิน,mountain,step_mountain.wav,mountainwindAmb,mountainwind_ambient.wav
+มหาสมุทร,water,"step_water1.wav / step_water2.wav",ocean,ocean_ambient.wav
+ถ้ำน้ำแข็ง,iceCave,step_ice-cave.wav,iceCaveAmb,Ice cave_ambient.wav
+ยอดเขาหิมะ,ice,step_Ice.wav,mountainwindAmb,mountainwind_ambient.wav
+ทะเลทรายทอง,sand,step_sand.wav,mountainwindAmb,mountainwind_ambient.wav
+ซากอารยธรรม,dirt,"step_dirt1.wav / step_dirt2.wav",mountainwindAmb,mountainwind_ambient.wav

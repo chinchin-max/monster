@@ -70,16 +70,26 @@ function sfxAudio(src, softOrBoost) {
 
 const sounds = {
   // เดิน (sfx soft)
-  grass:    [sfxAudio('step_grass1.wav', 'soft'), sfxAudio('step_grass2.wav', 'soft'), sfxAudio('step_grass3.wav', 'soft')],
-  mountain: [sfxAudio('step_mountain.wav', 'soft')],
-  stone:    [sfxAudio('step_stone1.wav', 'soft'), sfxAudio('step_stone2.wav', 'soft')],
-  dirt:     [sfxAudio('step_dirt1.wav', 'soft'), sfxAudio('step_dirt2.wav', 'soft')],
-  water:    [sfxAudio('step_water1.wav', 'soft'), sfxAudio('step_water2.wav', 'soft')],
-  wall:     sfxAudio('wall_hit.wav'),
-  edge:     sfxAudio('edge_hit.wav'),
-  // ambient
-  ocean:    createSafeAudio('ocean_ambient.wav', { loop: true, preload: 'none', volume: 0.35, channel: 'ambient' }),
-  forest:   createSafeAudio('forest_ambient.wav', { loop: true, preload: 'none', volume: 0.42, channel: 'ambient' }),
+  grass:     [sfxAudio('step_grass1.wav', 'soft'), sfxAudio('step_grass2.wav', 'soft'), sfxAudio('step_grass3.wav', 'soft')],
+  longgrass: [sfxAudio('step_longgrass1.wav', 'soft'), sfxAudio('step_longgrass2.wav', 'soft'), sfxAudio('step_longgrass3.wav', 'soft'),
+              sfxAudio('step_longgrass4.wav', 'soft'), sfxAudio('step_longgrass5.wav', 'soft'), sfxAudio('step_longgrass6.wav', 'soft')],
+  mountain:  [sfxAudio('step_mountain.wav', 'soft')],
+  stone:     [sfxAudio('step_stone1.wav', 'soft'), sfxAudio('step_stone2.wav', 'soft')],
+  dirt:      [sfxAudio('step_dirt1.wav', 'soft'), sfxAudio('step_dirt2.wav', 'soft')],
+  water:     [sfxAudio('step_water1.wav', 'soft'), sfxAudio('step_water2.wav', 'soft')],
+  ice:       [sfxAudio('step_Ice.wav', 'soft')],
+  iceCave:   [sfxAudio('step_ice-cave.wav', 'soft')],
+  sand:      [sfxAudio('step_sand.wav', 'soft')],
+  wall:      sfxAudio('wall_hit.wav'),
+  edge:      sfxAudio('edge_hit.wav'),
+  // ambient (แยก key จาก step เพื่อไม่ทับกัน)
+  ocean:            createSafeAudio('ocean_ambient.wav', { loop: true, preload: 'none', volume: 0.35, channel: 'ambient' }),
+  forest:           createSafeAudio('forest_ambient.wav', { loop: true, preload: 'none', volume: 0.42, channel: 'ambient' }),
+  mountainAmb:      createSafeAudio('mountain_ambient.wav', { loop: true, preload: 'none', volume: 0.42, channel: 'ambient' }),
+  mountainwindAmb:  createSafeAudio('mountainwind_ambient.wav', { loop: true, preload: 'none', volume: 0.42, channel: 'ambient' }),
+  city:             createSafeAudio('city_ambient.wav', { loop: true, preload: 'none', volume: 0.38, channel: 'ambient' }),
+  iceCaveAmb:       createSafeAudio('Ice cave_ambient.wav', { loop: true, preload: 'none', volume: 0.40, channel: 'ambient' }),
+
   // ต่อสู้ / มอน
   encounter: sfxAudio('sfx_encounter.wav', 'boost'),
   attack:    sfxAudio('sfx_attack.wav'),
@@ -103,12 +113,17 @@ const sounds = {
   // อื่นๆ
   chat:       sfxAudio('sfx_chat.wav'),
   error:      sfxAudio('sfx_error.wav'),
-  confirm:    sfxAudio('sfx_confirm.wav')
+  confirm:    sfxAudio('sfx_confirm.wav'),
+  levelup:    sfxAudio('sfx_level-complete.wav', 'boost')
 };
 
 try {
   if (sounds.ocean) { sounds.ocean.loop = true; }
   if (sounds.forest) { sounds.forest.loop = true; }
+  if (sounds.mountainAmb) { sounds.mountainAmb.loop = true; }
+  if (sounds.mountainwindAmb) { sounds.mountainwindAmb.loop = true; }
+  if (sounds.city) { sounds.city.loop = true; }
+  if (sounds.iceCaveAmb) { sounds.iceCaveAmb.loop = true; }
 } catch (e) {}
 
 // ===== ระดับเสียง (บันทึก localStorage) — ใช้ได้ทั้งแบบขั้น (steps) และแบบค่าตรง (0.0 - 1.0) =====
@@ -246,14 +261,14 @@ function applyAudioSettings() {
       return;
     }
     try {
-      if (k === 'ocean' || k === 'forest') {
+      if (k === 'ocean' || k === 'forest' || k === 'mountainAmb' || k === 'mountainwindAmb' || k === 'city' || k === 'iceCaveAmb') {
         item.dataset.channel = 'ambient';
       } else if (!item.dataset.channel) {
         item.dataset.channel = 'sfx';
       }
       var vol = resolveChannelVolume(item);
       forceElementVolume(item, vol);
-      if ((k === 'ocean' || k === 'forest') && vol <= 0.001) {
+      if ((k === 'ocean' || k === 'forest' || k === 'mountainAmb' || k === 'mountainwindAmb' || k === 'city' || k === 'iceCaveAmb') && vol <= 0.001) {
         try { item.pause(); } catch (e) {}
       }
     } catch (e) {}
@@ -355,23 +370,43 @@ function playWallSound() { playSfx('wall'); }
 function playEdgeSound() { playSfx('edge'); }
 
 function updateAmbientSound(zone) {
-  const isOcean  = zone.includes("มหาสมุทร") || zone.includes("ถ้ำน้ำแข็ง") || zone.includes("ยอดเขาหิมะ");
-  const isForest = zone.includes("ป่าลึก") || zone.includes("ป่าชายแดน");
+  // เลือก ambient ตามโซน (เล่นทีละตัว — หยุดตัวอื่น)
+  var target = null;
+  if (zone.includes("เมืองหลวง")) {
+    target = 'city';
+  } else if (zone.includes("มหาสมุทร")) {
+    target = 'ocean';
+  } else if (zone.includes("ถ้ำน้ำแข็ง")) {
+    target = 'iceCaveAmb';
+  } else if (zone.includes("ทุ่งหญ้า") || zone.includes("ป่าลึก") || zone.includes("ป่าชายแดน")) {
+    target = 'forest';
+  } else if (
+    zone.includes("ภูเขาหิน") ||
+    zone.includes("ยอดเขาหิมะ") ||
+    zone.includes("ทะเลทราย") ||
+    zone.includes("ซากอารยธรรม")
+  ) {
+    // โซนภูเขา / ลมภูเขา → mountainwind ambient
+    target = 'mountainwindAmb';
+  }
+
   var ambOn = true;
   try {
     if (typeof audioSettings !== 'undefined' && clampVolume(audioSettings.ambient) <= 0.001) ambOn = false;
   } catch (e) {}
 
-  if (isOcean && ambOn) {
-    if (sounds.ocean && sounds.ocean.paused) safePlayAudio(sounds.ocean, true);
-  } else if (sounds.ocean && !sounds.ocean.paused) {
-    try { sounds.ocean.pause(); } catch (e) {}
-  }
-  if (isForest && ambOn) {
-    if (sounds.forest && sounds.forest.paused) safePlayAudio(sounds.forest, true);
-  } else if (sounds.forest && !sounds.forest.paused) {
-    try { sounds.forest.pause(); } catch (e) {}
-  }
+  var ambientKeys = ['ocean', 'forest', 'mountainAmb', 'mountainwindAmb', 'city', 'iceCaveAmb'];
+  ambientKeys.forEach(function(key) {
+    var el = sounds[key];
+    if (!el) return;
+    if (ambOn && key === target) {
+      if (el.paused) safePlayAudio(el, true);
+    } else {
+      if (!el.paused) {
+        try { el.pause(); } catch (e) {}
+      }
+    }
+  });
 }
 
 function getZoneName(row, col) {

@@ -107,8 +107,9 @@ function gainPlayerXp(amount, silent) {
     msgs.push(parts.join('. '));
   });
   var full = msgs.join(' ');
+  // เสียงเลเวลอัพ — เล่นเสมอเมื่อขึ้นเลเวล (แม้ silent จะไม่อ่านข้อความ)
+  if (typeof playSfx === 'function') playSfx('levelup');
   if (!silent) {
-    if (typeof playSfx === 'function') playSfx('win');
     if (typeof speakOnly === 'function') speakOnly(full);
   }
   return ' ' + full;
