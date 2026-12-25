@@ -181,7 +181,6 @@ function stepChannelVolume(channel, deltaStep) {
   // ปรับทีละ 1% (0.01) ทั้ง BGM / SFX / Ambient
   var dir = (deltaStep == null || deltaStep === 0) ? 1 : (deltaStep > 0 ? 1 : -1);
   var cur = clampVolume(audioSettings[channel]);
-  // ปัดเป็น % เต็มก่อน แล้ว +/- 1% กันค่าค้างทศนิยม
   var pct = Math.round(cur * 100);
   pct = Math.max(0, Math.min(100, pct + dir));
   return setAudioChannelVolume(channel, pct / 100);
@@ -205,15 +204,34 @@ function setAllAudioVolume(value) {
   return audioSettings;
 }
 
+/** บังคับ volume บน element หลายรอบ — สำคัญมากบน iOS ที่มักไม่ยอมเปลี่ยนตอนกำลังเล่น */
+function forceElementVolume(el, vol) {
+  if (!el) return;
+  var v = clampVolume(vol);
+  try { el.volume = v; } catch (e) {}
+  try {
+    setTimeout(function() { try { el.volume = v; } catch (e2) {} }, 0);
+    setTimeout(function() { try { el.volume = v; } catch (e3) {} }, 40);
+    setTimeout(function() { try { el.volume = v; } catch (e4) {} }, 120);
+  } catch (e) {}
+}
+
 function applyAudioSettings() {
   // บังคับใส่ volume ให้ทุก element ตามช่อง — เรียกทุกครั้งที่ปรับ (มือถือต้อง set ซ้ำ)
   try {
     if (bgm) {
       bgm.dataset.channel = 'bgm';
       var bv = clampVolume(audioSettings.bgm);
-      bgm.volume = bv;
+      forceElementVolume(bgm, bv);
       if (bv <= 0.001) {
         try { bgm.pause(); } catch (e) {}
+      } else {
+        try {
+          if (typeof bgmStarted !== 'undefined' && bgmStarted && bgm.paused) {
+            var p = bgm.play();
+            if (p && p.catch) p.catch(function() {});
+          }
+        } catch (e) {}
       }
     }
   } catch (e) {}
@@ -225,7 +243,7 @@ function applyAudioSettings() {
       item.forEach(function(s) {
         try {
           if (!s.dataset.channel) s.dataset.channel = 'sfx';
-          s.volume = resolveChannelVolume(s);
+          forceElementVolume(s, resolveChannelVolume(s));
         } catch (e) {}
       });
       return;
@@ -237,8 +255,7 @@ function applyAudioSettings() {
         item.dataset.channel = 'sfx';
       }
       var vol = resolveChannelVolume(item);
-      item.volume = vol;
-      // ambient ที่ volume 0 → pause ให้เงียบชัด
+      forceElementVolume(item, vol);
       if ((k === 'ocean' || k === 'forest') && vol <= 0.001) {
         try { item.pause(); } catch (e) {}
       }
