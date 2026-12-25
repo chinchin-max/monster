@@ -178,9 +178,13 @@ function nextVolume(v) {
 
 function stepChannelVolume(channel, deltaStep) {
   if (AUDIO_CHANNELS.indexOf(channel) === -1) return audioSettings;
-  var curIdx = nearestStepIndex(audioSettings[channel]);
-  var nextIdx = Math.max(0, Math.min(VOLUME_STEPS.length - 1, curIdx + (deltaStep || 1)));
-  return setAudioChannelVolume(channel, VOLUME_STEPS[nextIdx]);
+  // ปรับทีละ 1% (0.01) ทั้ง BGM / SFX / Ambient
+  var dir = (deltaStep == null || deltaStep === 0) ? 1 : (deltaStep > 0 ? 1 : -1);
+  var cur = clampVolume(audioSettings[channel]);
+  // ปัดเป็น % เต็มก่อน แล้ว +/- 1% กันค่าค้างทศนิยม
+  var pct = Math.round(cur * 100);
+  pct = Math.max(0, Math.min(100, pct + dir));
+  return setAudioChannelVolume(channel, pct / 100);
 }
 
 function setAudioChannelVolume(channel, value) {
